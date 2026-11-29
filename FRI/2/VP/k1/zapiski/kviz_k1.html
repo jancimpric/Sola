@@ -1,0 +1,826 @@
+<title>Kviz Varnost podatkov</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap">
+<style>
+/* Postavitev: ozek stolpec kartic (nastavitve -> vprašanje -> odgovor), barve enake kot zapiski / IS kviz */
+:root{
+  --paper:#f6f5f2; --sheet:#ffffff; --ink:#1d1f23; --muted:#5d636e; --line:#e2e0da;
+  --pen:#2f5d8a; --pen-ink:#ffffff; --pen-soft:#e6eef6; --red:#b3372e; --red-soft:#fbe7e5;
+  --green:#1f7a4d; --green-soft:#e3f3ea; --amber:#8a6100; --amber-soft:#fbf1d9; --diagram:#f1efea;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.05);
+  --f-display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#16181c; --sheet:#1f2228; --ink:#e8e9eb; --muted:#a0a6b0; --line:#30343c;
+  --pen:#6fa3d6; --pen-ink:#0f1520; --pen-soft:#22303f; --red:#ec7b72; --red-soft:#3a2120;
+  --green:#5cc28d; --green-soft:#1b3328; --amber:#e2b552; --amber-soft:#352c17; --diagram:#262a31; --shadow:none; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#16181c; --sheet:#1f2228; --ink:#e8e9eb; --muted:#a0a6b0; --line:#30343c;
+  --pen:#6fa3d6; --pen-ink:#0f1520; --pen-soft:#22303f; --red:#ec7b72; --red-soft:#3a2120;
+  --green:#5cc28d; --green-soft:#1b3328; --amber:#e2b552; --amber-soft:#352c17; --diagram:#262a31; --shadow:none; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:16px/1.6 var(--f-body);margin:0}
+.wrap{max-width:820px;margin:0 auto;padding-block:1.6rem 4rem;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.eyebrow{font:600 .78rem/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--pen)}
+h1{font:700 clamp(1.9rem,5vw,2.6rem)/1.05 var(--f-display);margin:.5rem 0 .5rem;text-wrap:balance}
+.lead{color:var(--muted);margin:0 0 1.4rem;max-width:64ch}
+.card{background:var(--sheet);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:1.2rem clamp(1rem,3vw,1.6rem)}
+.card + .card{margin-top:1rem}
+.label{font:600 .74rem/1 var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 .6rem}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+.spacer{flex:1}
+.lecs{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:.9rem}
+.lec{display:inline-flex;align-items:center;gap:.45rem;padding:.45rem .7rem;border:1px solid var(--line);border-radius:99px;cursor:pointer;user-select:none;font-size:.9rem;background:var(--sheet)}
+.lec:hover{border-color:var(--pen)}
+.lec input{accent-color:var(--pen);width:16px;height:16px;margin:0}
+.lec .n{font-family:var(--f-mono);color:var(--muted);font-size:.78rem}
+.lec:has(input:checked){background:var(--pen-soft);border-color:var(--pen)}
+select{font:inherit;font-size:.9rem;padding:.45rem .6rem;border-radius:8px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);max-width:100%}
+.check{display:inline-flex;align-items:center;gap:.45rem;font-size:.9rem;cursor:pointer}
+.check input{accent-color:var(--pen);width:16px;height:16px;margin:0}
+button{font:inherit;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);padding:.6rem 1rem;font-weight:600;min-height:44px}
+.btn:hover{border-color:var(--pen)}
+.btn:focus-visible,.lec:focus-within,textarea:focus-visible,select:focus-visible{outline:2px solid var(--pen);outline-offset:2px}
+.btn.primary{background:var(--pen);color:var(--pen-ink);border-color:var(--pen)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ok{border-color:var(--green);color:var(--green);background:var(--green-soft)}
+.btn.mid{border-color:var(--amber);color:var(--amber);background:var(--amber-soft)}
+.btn.bad{border-color:var(--red);color:var(--red);background:var(--red-soft)}
+.topbar{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;font-size:.88rem;color:var(--muted);margin-bottom:.5rem;font-variant-numeric:tabular-nums}
+.progress{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:1rem}
+.progress > div{height:100%;background:var(--pen);width:0;transition:width .25s}
+.chips{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.7rem}
+.chip{font:500 .76rem/1 var(--f-mono);padding:.32rem .55rem;border-radius:99px;background:var(--pen-soft);color:var(--pen)}
+.chip.kind{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.chip.h-znal{background:var(--green-soft);color:var(--green)} .chip.h-delno{background:var(--amber-soft);color:var(--amber)} .chip.h-ne{background:var(--red-soft);color:var(--red)}
+.qtext{font:600 1.18rem/1.4 var(--f-body);margin:0 0 1rem;text-wrap:pretty}
+pre.code{font:.86rem/1.55 var(--f-mono);background:var(--diagram);border-radius:8px;padding:.8rem 1rem;overflow-x:auto;margin:0 0 1rem;white-space:pre}
+textarea{width:100%;min-height:140px;resize:vertical;font:inherit;font-size:.95rem;line-height:1.5;padding:.7rem .8rem;border:1px solid var(--line);border-radius:10px;background:var(--sheet);color:var(--ink)}
+.answer{margin-top:1rem;border-top:1px solid var(--line);padding-top:1rem}
+.answer h3{font:700 1rem/1.2 var(--f-display);margin:0 0 .5rem;color:var(--pen);letter-spacing:.01em}
+.answer .body{max-width:72ch}
+.answer .body p{margin:.4rem 0}
+.answer .body ul,.answer .body ol{margin:.3rem 0;padding-left:1.2rem}
+.answer .body li{margin:.15rem 0}
+.eq{font:.88rem/1.55 var(--f-mono);background:var(--diagram);border-radius:6px;padding:.6rem .9rem;margin:.6rem 0;overflow-x:auto;white-space:pre}
+.keys{margin-top:.9rem;background:var(--pen-soft);border-radius:10px;padding:.7rem 1rem}
+.keys ul{margin:.3rem 0 0;padding-left:0;list-style:none;display:grid;gap:.25rem}
+.keys li{display:flex;gap:.5rem;align-items:flex-start;font-size:.93rem}
+.keys input{accent-color:var(--green);width:16px;height:16px;margin-top:.25rem;flex:none}
+.grade{margin-top:1rem}
+.grade p{margin:0 0 .5rem;font-size:.9rem;color:var(--muted)}
+.diag{overflow-x:auto;background:var(--diagram);border-radius:8px;padding:.6rem;margin:.6rem 0}
+.diag svg{display:block}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;margin:.6rem 0 1rem}
+.stat{border-radius:10px;padding:.8rem;text-align:center}
+.stat b{display:block;font:700 1.8rem/1 var(--f-display);font-variant-numeric:tabular-nums}
+.stat span{font-size:.85rem}
+.stat.ok{background:var(--green-soft);color:var(--green)} .stat.mid{background:var(--amber-soft);color:var(--amber)} .stat.bad{background:var(--red-soft);color:var(--red)}
+.review{margin:0;padding-left:1.2rem;font-size:.93rem}
+.note{font-size:.85rem;color:var(--muted);margin-top:1.4rem;max-width:70ch}
+@media (max-width:480px){.stats{grid-template-columns:1fr}}
+</style>
+
+<div class="wrap">
+  <div class="eyebrow">Varnost podatkov · 1. kolokvij · odprta vprašanja</div>
+  <h1>Kviz za učenje</h1>
+  <p class="lead">Na vprašanje odgovori s svojimi besedami, nato si oglej vzorčni odgovor in ključne točke ter se sam oceni. Vprašanja so iz prosojnic predavanj 1–6.</p>
+
+  <section class="card" aria-label="Nastavitve">
+    <p class="label">Predavanja</p>
+    <div class="lecs" id="lecs"></div>
+    <div class="row">
+      <label class="check" for="order-sel">Vrstni red
+        <select id="order-sel">
+          <option value="pred">po predavanjih</option>
+          <option value="nak">naključno</option>
+        </select>
+      </label>
+      <label class="check" for="only-wrong"><input type="checkbox" id="only-wrong"> samo tista, ki jih še nisem znal</label>
+      <span class="spacer"></span>
+      <button class="btn" id="restart">Začni znova</button>
+    </div>
+  </section>
+
+  <section class="card" id="qcard" aria-live="polite"></section>
+
+  <p class="note">Tvoje ocene (znal / delno / nisem znal) si stran zapomni v tem brskalniku, zato lahko kasneje ponoviš samo vprašanja, ki jih še nisi znal. Digitalnih potrdil, podpisov, PFS in asimetrične kriptografije ni v prosojnicah 1–6, zato teh vprašanj v kvizu ni.</p>
+</div>
+
+<script>
+const PRED = {1:"Zgodovinske šifre",2:"Popolna tajnost in OTP",3:"PRG, tokovne šifre, SS",4:"Bločne šifre in načini",5:"Celovitost in zgoščevanje",6:"Overjeno šifriranje, KDF"};
+
+const CBC_SVG = `<div class="diag"><svg width="520" height="170" viewBox="0 0 520 170" role="img" aria-label="Shema CBC"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--pen)"/></marker></defs><g fill="none" stroke="var(--pen)" stroke-width="1.5"><rect x="8" y="62" width="44" height="26" rx="4" fill="var(--pen-soft)"/><rect x="100" y="8" width="56" height="26" rx="4" fill="var(--sheet)"/><rect x="260" y="8" width="56" height="26" rx="4" fill="var(--sheet)"/><rect x="420" y="8" width="56" height="26" rx="4" fill="var(--sheet)"/><circle cx="128" cy="75" r="11" fill="var(--sheet)"/><circle cx="288" cy="75" r="11" fill="var(--sheet)"/><circle cx="448" cy="75" r="11" fill="var(--sheet)"/><rect x="100" y="100" width="56" height="26" rx="4" fill="var(--pen-soft)"/><rect x="260" y="100" width="56" height="26" rx="4" fill="var(--pen-soft)"/><rect x="420" y="100" width="56" height="26" rx="4" fill="var(--pen-soft)"/><rect x="100" y="138" width="56" height="26" rx="4" fill="var(--sheet)"/><rect x="260" y="138" width="56" height="26" rx="4" fill="var(--sheet)"/><rect x="420" y="138" width="56" height="26" rx="4" fill="var(--sheet)"/><path d="M128 34 V62" marker-end="url(#ar)"/><path d="M288 34 V62" marker-end="url(#ar)"/><path d="M448 34 V62" marker-end="url(#ar)"/><path d="M52 75 H115" marker-end="url(#ar)"/><path d="M128 86 V100" marker-end="url(#ar)"/><path d="M288 86 V100" marker-end="url(#ar)"/><path d="M448 86 V100" marker-end="url(#ar)"/><path d="M128 126 V138" marker-end="url(#ar)"/><path d="M288 126 V138" marker-end="url(#ar)"/><path d="M448 126 V138" marker-end="url(#ar)"/><path d="M156 151 H210 V75 H275" marker-end="url(#ar)"/><path d="M316 151 H370 V75 H435" marker-end="url(#ar)"/></g><g fill="var(--ink)" font-size="12" font-family="var(--f-mono)" text-anchor="middle"><text x="30" y="79">IV</text><text x="128" y="25">m[0]</text><text x="288" y="25">m[1]</text><text x="448" y="25">m[2]</text><text x="128" y="79">⊕</text><text x="288" y="79">⊕</text><text x="448" y="79">⊕</text><text x="128" y="117">E(k,·)</text><text x="288" y="117">E(k,·)</text><text x="448" y="117">E(k,·)</text><text x="128" y="155">c[0]</text><text x="288" y="155">c[1]</text><text x="448" y="155">c[2]</text></g></svg></div>`;
+
+const CTR_SVG = `<div class="diag"><svg width="520" height="150" viewBox="0 0 520 150" role="img" aria-label="Shema CTR"><defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--pen)"/></marker></defs><g fill="none" stroke="var(--pen)" stroke-width="1.5"><rect x="70" y="8" width="96" height="26" rx="4" fill="var(--sheet)"/><rect x="230" y="8" width="96" height="26" rx="4" fill="var(--sheet)"/><rect x="390" y="8" width="96" height="26" rx="4" fill="var(--sheet)"/><rect x="90" y="52" width="56" height="26" rx="4" fill="var(--pen-soft)"/><rect x="250" y="52" width="56" height="26" rx="4" fill="var(--pen-soft)"/><rect x="410" y="52" width="56" height="26" rx="4" fill="var(--pen-soft)"/><circle cx="118" cy="104" r="11" fill="var(--sheet)"/><circle cx="278" cy="104" r="11" fill="var(--sheet)"/><circle cx="438" cy="104" r="11" fill="var(--sheet)"/><path d="M118 34 V52" marker-end="url(#ar2)"/><path d="M278 34 V52" marker-end="url(#ar2)"/><path d="M438 34 V52" marker-end="url(#ar2)"/><path d="M118 78 V93" marker-end="url(#ar2)"/><path d="M278 78 V93" marker-end="url(#ar2)"/><path d="M438 78 V93" marker-end="url(#ar2)"/><path d="M60 104 H107" marker-end="url(#ar2)"/><path d="M220 104 H267" marker-end="url(#ar2)"/><path d="M380 104 H427" marker-end="url(#ar2)"/><path d="M118 115 V130" marker-end="url(#ar2)"/><path d="M278 115 V130" marker-end="url(#ar2)"/><path d="M438 115 V130" marker-end="url(#ar2)"/></g><g fill="var(--ink)" font-size="12" font-family="var(--f-mono)" text-anchor="middle"><text x="118" y="25">IV</text><text x="278" y="25">IV+1</text><text x="438" y="25">IV+2</text><text x="118" y="69">F(k,·)</text><text x="278" y="69">F(k,·)</text><text x="438" y="69">F(k,·)</text><text x="118" y="108">⊕</text><text x="278" y="108">⊕</text><text x="438" y="108">⊕</text><text x="36" y="108">m[0]</text><text x="196" y="108">m[1]</text><text x="356" y="108">m[2]</text><text x="118" y="146">c[0]</text><text x="278" y="146">c[1]</text><text x="438" y="146">c[2]</text></g></svg></div>`;
+
+/* ======================= VPRAŠANJA (vir: prosojnice 1-6) ======================= */
+const Q = [
+/* ---------- P1 ---------- */
+{id:"p1-sim", p:1, tema:"Simetrična šifra", vrsta:"definicija",
+ q:"Definiraj simetrično šifro. Kateri so njeni algoritmi in njihovi vhodi ter izhodi?",
+ a:`<p>Simetrična šifra ζ = ⟨E, D⟩ je par učinkovitih algoritmov nad prostori ključev, čistopisov in tajnopisov ⟨K, M, C⟩:</p>
+<div class="eq">E : K × M → C     (vhod: ključ k, čistopis m; izhod: tajnopis c)
+D : K × C → M     (vhod: ključ k, tajnopis c; izhod: čistopis m)
+∀k ∈ K, m ∈ M:  D(k, E(k, m)) = m   (doslednost)</div>
+<p>Ana in Bor si delita isti skrivni ključ k; Nandi je napadalec.</p>`,
+ tocke:["Par algoritmov (E, D) nad (K, M, C)","E: K × M → C, D: K × C → M","Pogoj doslednosti D(k, E(k, m)) = m","Isti (skrivni) ključ za šifriranje in dešifriranje"]},
+
+{id:"p1-kerck", p:1, tema:"Kerckhoffsovo načelo", vrsta:"razlaga",
+ q:"Kaj pravi Kerckhoffsovo načelo in zakaj je smiselno? Katera zgodovinska šifra ga je kršila?",
+ a:`<p>Varnost kriptografskega sistema mora temeljiti <b>le na tajnosti ključa</b>; vse ostalo, vključno z algoritmi, je javno znano. Napadalec pozna sistem, ne pozna ključa.</p>
+<ul><li>Ključ je lažje skriti in zamenjati kot algoritem.</li><li>Programsko opremo z javnimi algoritmi je lažje distribuirati in vzdrževati.</li><li>Javne algoritme se lažje in pogosteje preverja.</li><li>Posledica: ključ mora biti izbran <b>naključno</b>.</li></ul>
+<p>Kršila ga je <b>Enigma</b>: delovanje in permutacijski diski so bili državna skrivnost.</p>`,
+ tocke:["Varnost le na tajnosti ključa, algoritem je javen","Vsaj en razlog (lažje zamenjati / skriti ključ, preverljivost)","Ključ mora biti naključen","Enigma ga je kršila"]},
+
+{id:"p1-zam", p:1, tema:"Zamična šifra", vrsta:"razlaga",
+ q:"Opiši zamično šifro (prostori, E, D). Zakaj ni varna?",
+ a:`<div class="eq">K = Σ,  M = C = Σⁿ,  |Σ| = 26
+E: c[i] = Ind⁻¹((Ind(m[i]) + Ind(k)) mod |Σ|)
+D: m[i] = Ind⁻¹((Ind(c[i]) − Ind(k)) mod |Σ|)</div>
+<p>Cezarjeva šifra ima k = Č, ROT-13 pa k = M. Šifra ni varna, ker je prostor ključev <b>premajhen (|K| = 26)</b>: napadalec preizkusi vse ključe (surova sila) in izbere tistega, pri katerem je besedilo smiselno. Ni niti popolno tajna (primer {opravil, pogrnil}).</p>`,
+ tocke:["Zamik vsake črke za Ind(k) po modulu |Σ|","|K| = 26","Napad s surovo silo","Ni popolno tajna"]},
+
+{id:"p1-zamenj", p:1, tema:"Zamenjalna šifra", vrsta:"razlaga",
+ q:"Zamenjalna šifra ima 26! ≈ 2⁸⁸ ključev. Zakaj vseeno ni varna in kaj nas to nauči?",
+ a:`<p>Ključ je poljubna permutacija abecede. Surova sila ni praktična (pri 10¹⁸ ukazov/s ≈ 12,7 leta), vendar šifra vsako črko <b>vedno zamenja z isto črko</b>, zato ohrani frekvence znakov jezika in jo zlomimo s <b>frekvenčno analizo</b>.</p>
+<p>Nauk: zadosti velik prostor ključev je <b>potreben, ni pa zadosten</b> pogoj za varnost.</p>`,
+ tocke:["Ključ = permutacija abecede","Surova sila nepraktična","Frekvenčna analiza (ohrani frekvence)","Velik |K| je potreben, ne zadosten"]},
+
+{id:"p1-chi", p:1, tema:"Frekvenčna analiza", vrsta:"postopek",
+ q:"Opiši avtomatiziran napad na zamično šifro s statistiko χ². Zapiši formulo in pomen oznak.",
+ a:`<p>Tajnopis dešifriramo z vsemi ključi. Za vsak čistopis izračunamo χ², ki pove, kako podobna je porazdelitev znakov porazdelitvi jezika. Izberemo ključ z <b>najmanjšim</b> χ².</p>
+<div class="eq">χ² = Σ_{σ∈Σ} (F_PT(σ) − E_PT(σ))² / E_PT(σ)
+F_PT(σ) … dejansko število pojavitev σ v čistopisu
+E_PT(σ) = p(σ) · L_PT … pričakovano število pojavitev
+p(σ) … relativna frekvenca znaka v jeziku, L_PT … dolžina čistopisa</div>
+<p>Relativne frekvence p(σ) dobimo s frekvenčno analizo dolgega besedila ciljnega jezika.</p>`,
+ tocke:["Dešifriramo z vsemi ključi","Formula χ² s F in E = p·L","Izberemo najmanjši χ²","p(σ) iz dolgega besedila jezika"]},
+
+{id:"p1-vig", p:1, tema:"Vigenerjeva šifra", vrsta:"postopek",
+ q:"Opiši Vigenerjevo šifro in napad nanjo, ko je dolžina ključa q znana in ko ni. Kakšna je kompleksnost?",
+ a:`<p>Vigenerjeva šifra je zamična šifra s q ključi; če je q &lt; n, ključ ponavljamo. Zaradi tega navadna frekvenčna analiza ne deluje (ista črka se šifrira različno), surova sila pa pri q = 27 (26²⁷ ≈ 2¹²⁸) ni izvedljiva.</p>
+<p><b>q znan:</b> tajnopis razdelimo na q podnizov (znaki i, i+q, i+2q, …). Vsak je šifriran z isto črko, zato ga razbijemo z avtomatiziranim napadom na zamično šifro. Ključe združimo in dešifriramo. Kompleksnost: <b>q · |Σ|</b>.</p>
+<p><b>q neznan:</b> poskusimo vse dolžine 1 … q_max in za vsako dobimo čistopis. Porazdelitve primerjamo z jezikom (χ²); najmanjši χ² je najverjetneje pravi. Kompleksnost: <b>≈ q_max² · |Σ|</b>.</p>`,
+ tocke:["Zamična šifra s ponavljajočim ključem dolžine q","Razdelitev na q podnizov","Vsak podniz = zamična šifra (χ²)","Kompleksnosti q·|Σ| in q_max²·|Σ|"]},
+
+{id:"p1-enig", p:1, tema:"Rotorji in Enigma", vrsta:"razlaga",
+ q:"Kako delujejo rotorji in Enigma? Katere so bile slabosti Enigme?",
+ a:`<p><b>Rotor</b> je zamenjalna šifra, ki po vsakem znaku zavrti permutacijo. Ker se permutacije ponavljajo, je efektivni ključ le začetna pozicija (|K| = 26). Gre za različico Vigenerja z zamenjalnimi šiframi.</p>
+<p><b>Enigma</b>: priklopna plošča P, trije rotorji (R, M, L) z različnimi hitrostmi in reflektor U. Šifriranje = P R M L U L⁻¹ M⁻¹ R⁻¹ P⁻¹, zato velja E = D. Nastavitev je ≈ 2⁸².</p>
+<p>Slabosti:</p>
+<ul><li>krši Kerckhoffsovo načelo (tajni diski);</li><li>zaradi reflektorja se znak <b>nikoli ne šifrira sam vase</b>;</li><li>zamenjave so vzajemne (a → c ⇒ c → a).</li></ul>
+<p>Zlomili so jo poljski kriptografi (1932), nato Turing in Welchman (Bombe).</p>`,
+ tocke:["Rotor: permutacija se po vsakem znaku zavrti","Enigma: plošča, 3 rotorji, reflektor; E = D","Znak se ne šifrira sam vase / vzajemnost","Kršitev Kerckhoffsovega načela"]},
+
+/* ---------- P2 ---------- */
+{id:"p2-nac", p:2, tema:"Načela sodobne kriptografije", vrsta:"naštej",
+ q:"Naštej tri načela sodobne kriptografije.",
+ a:`<ol><li><b>Formalne definicije</b>: model napadalca (model grožnje) in kaj pomeni »varno« (varnostno zagotovilo).</li><li><b>Izrecne predpostavke</b>, ki jih lahko preverjamo ločeno.</li><li><b>Dokazi varnosti</b> glede na definicijo in pod navedenimi predpostavkami.</li></ol>`,
+ tocke:["Formalne definicije","Izrecne predpostavke","Dokazi varnosti"]},
+
+{id:"p2-pt", p:2, tema:"Popolna tajnost", vrsta:"definicija",
+ q:"Kaj je popolna tajnost? Zapiši formalno definicijo.",
+ a:`<p>Napadalec iz tajnopisa ne sme razbrati <b>nobene</b> informacije o čistopisu, tudi če ima neomejeno računsko moč (Shannon, 1949).</p>
+<div class="eq">ζ = ⟨E, D⟩ je popolno tajna, če ∀m₀, m₁ ∈ M (|m₀| = |m₁|), ∀c ∈ C:
+Pr[E(k, m₀) = c] = Pr[E(k, m₁) = c],   k ← K naključno</div>
+<p>Vsak tajnopis lahko z enako verjetnostjo nastane iz kateregakoli sporočila.</p>`,
+ tocke:["Tudi neomejen napadalec ne izve ničesar","Pr[E(k,m₀)=c] = Pr[E(k,m₁)=c] za vse m₀, m₁, c","k izbran naključno"]},
+
+{id:"p2-otp", p:2, tema:"Enkratna podloga", vrsta:"razlaga",
+ q:"Opiši enkratno podlogo (OTP). Kakšno varnost zagotavlja in pod katerimi pogoji?",
+ a:`<div class="eq">M = C = K = {0,1}ⁿ
+E(k, m) = k ⊕ m       D(k, c) = k ⊕ c</div>
+<p>OTP je <b>popolno tajna</b> (izrek), zato je odporna na napad zgolj s tajnopisom, tudi za neomejenega napadalca. Je učinkovita, vendar so ključi dolgi.</p>
+<p>Pogoji: ključ mora biti <b>pravi naključen</b>, <b>vsaj tako dolg kot sporočilo</b> in uporabljen <b>samo enkrat</b>.</p>
+<p>Ne zagotavlja <b>celovitosti</b> (gnetljivost).</p>`,
+ tocke:["E = D = XOR s ključem","Popolno tajna","Ključ naključen, |k| ≥ |m|, samo enkrat","Ne zagotavlja celovitosti"]},
+
+{id:"p2-shan", p:2, tema:"Shannonov izrek", vrsta:"razlaga",
+ q:"Kaj pravi Shannonov izrek o popolni tajnosti? Zakaj iz tega sledi, da je OTP nepraktična?",
+ a:`<p><b>Popolna tajnost zahteva |K| ≥ |M|</b>: ključ mora biti vsaj tako dolg kot sporočilo.</p>
+<p>Ideja dokaza: če je |K| &lt; |M|, dešifriramo c z vsemi ključi in dobimo množico S, kjer je |S| ≤ |K| &lt; |M|. Obstaja sporočilo m₂ ∉ S, ki se nikoli ne šifrira v c, torej Pr[E(k, m₂) = c] = 0, pri m₁ pa je ta verjetnost &gt; 0.</p>
+<p>Nepraktičnost: za tajen prenos n bitov moramo najprej varno prenesti n bitov ključa. Če to znamo, lahko prenesemo kar sporočilo. Za 1 TB disk bi potrebovali 1 TB ključa. Pridobivanje dolgih naključnih vrednosti je tudi zamudno.</p>`,
+ tocke:["|K| ≥ |M|","Ideja dokaza (S = dešifriranja z vsemi ključi)","Problem prenosa/hrambe dolgega ključa"]},
+
+{id:"p2-dvojna", p:2, tema:"Dvojna podloga", vrsta:"napad",
+ q:"Kaj se zgodi, če isto podlogo (ključ) uporabimo za šifriranje dveh sporočil? Navedi primer iz prakse.",
+ a:`<div class="eq">c₁ = k ⊕ m₁,  c₂ = k ⊕ m₂   ⇒   c₁ ⊕ c₂ = m₁ ⊕ m₂</div>
+<p>Ključ izgine. Iz m₁ ⊕ m₂ razberemo, kje sta sporočili enaki in kje različni, zaradi redundance jezika in kodiranja (ASCII) pa lahko m₁ ⊕ m₂ ločimo v m₁ in m₂. Na vajah smo uporabili trik, da je presledek ⊕ črka ≥ 65.</p>
+<p>Primeri iz prakse:</p>
+<ul><li><b>Venona</b>: sovjetski agenti so podloge uporabljali večkrat.</li><li><b>MS-PPTP</b>: isti ključ RC4 v obe smeri.</li><li><b>WEP</b>: 24-bitni IV se ponovi po 2²⁴ okvirjih.</li></ul>`,
+ tocke:["c₁ ⊕ c₂ = m₁ ⊕ m₂","Redundanca jezika omogoči razbitje","Primer: Venona / PPTP / WEP"]},
+
+{id:"p2-gnet", p:2, tema:"Gnetljivost", vrsta:"napad",
+ q:"Kaj je gnetljivost tajnopisa? Pokaži na primeru enkratne podloge.",
+ a:`<p>Napadalec spremeni tajnopis tako, da se <b>predvidljivo spremeni čistopis</b>, prejemnik pa tega ne zazna. Popolna tajnost <b>ne zagotavlja celovitosti</b>.</p>
+<div class="eq">c' = c ⊕ p = (m ⊕ k) ⊕ p   ⇒   D(k, c') = m ⊕ p
+Zamenjava znanega dela:  c ⊕ m ⊕ m' = m' ⊕ k</div>
+<p>Primer z vaj (FMTP): Nandi pozna prvo vrstico (naslov prejemnika) in tajnopisu prišteje »bor@… ⊕ nandi@…«, zato pošta pride k njemu. Ob opazovanju odzivov prejemnika lahko gnetljivost razkrije celo čistopis. Enako velja za tokovne šifre in CTR.</p>`,
+ tocke:["Sprememba CT predvidljivo spremeni PT","c ⊕ p → m ⊕ p (ključa ne potrebujemo)","Prejemnik ne zazna, ni celovitosti","Primer (FMTP)"]},
+
+/* ---------- P3 ---------- */
+{id:"p3-prg", p:3, tema:"Psevdonaključni generator", vrsta:"definicija",
+ q:"Kaj je psevdonaključni generator (PRG) in kaj je tokovna šifra?",
+ a:`<div class="eq">G : {0,1}ˢ → {0,1}ⁿ,   s ≪ n   (deterministični, učinkovit algoritem)</div>
+<p>PRG iz kratkega semena ustvari dolg niz, ki mora <b>izgledati naključno</b>.</p>
+<p><b>Tokovna šifra</b> je OTP, ki namesto pravega naključnega ključa uporabi psevdonaključni niz. Seme je ključ.</p>
+<div class="eq">E(k, m) = G(k) ⊕ m      D(k, c) = G(k) ⊕ c</div>
+<p>Primeri: ChaCha20, Salsa20, Sosemanuk. Zastarele so RC4, CSS, A5/1 in A5/2.</p>`,
+ tocke:["G: kratko seme → dolg niz, deterministično, učinkovito","Izhod mora izgledati naključno","Tokovna šifra: G(k) ⊕ m","Primer (ChaCha20 …)"]},
+
+{id:"p3-popl", p:3, tema:"Tokovna šifra", vrsta:"razlaga",
+ q:"Ali je tokovna šifra popolno tajna? Kakšno varnost lahko zagotovi?",
+ a:`<p><b>Ni popolno tajna</b>. To sledi neposredno iz Shannonovega izreka: prostor ključev (semen) je namenoma manjši od prostora sporočil (|K| &lt; |M|).</p>
+<p>Zato potrebujemo šibkejšo definicijo, <b>semantično varnost</b>. Izrek: če je G varen PRG, je tokovna šifra z G <b>semantično varna</b> (enkratno). Ideja dokaza: G(k) zamenjamo s pravim naključnim nizom in dobimo OTP. Varnost je odvisna od kakovosti PRG.</p>
+<p>Še vedno pa velja: ključa ne smemo ponoviti (dvojna podloga) in šifra ne zagotavlja celovitosti.</p>`,
+ tocke:["Ni popolno tajna (|K| < |M|, Shannon)","Če je G varen PRG, je semantično varna","Ključ samo enkrat, brez celovitosti"]},
+
+{id:"p3-varenprg", p:3, tema:"Varen PRG", vrsta:"definicija",
+ q:"Kdaj je PRG varen? Definiraj statistični test in prednost Adv_PRG.",
+ a:`<p><b>Statistični test (razlikovalec)</b> A : {0,1}ⁿ → {0,1} vrne 1, če niz po njegovem izgleda naključno. Primer: A(x) = 1 ntk. |#0(x) − #1(x)| &lt; 10√n.</p>
+<div class="eq">Adv_PRG[A, G] = | Pr[A(G(k)) = 1] − Pr[A(r) = 1] |  ∈ [0, 1],   k ← K,  r ← {0,1}ⁿ</div>
+<p>Vrednost blizu 1 pomeni, da A dobro loči G od naključnega; vrednost blizu 0 pomeni, da ga ne loči.</p>
+<p><b>G je varen</b>, če je za <b>vsak učinkovit</b> test A prednost <b>zanemarljiva</b>. Enakovredno: {k ← K : G(k)} ≈ₚ enakomerna({0,1}ⁿ), torej računska nerazločljivost.</p>`,
+ tocke:["Statistični test vrne 0/1","Formula Adv_PRG","Varen: za vsak učinkovit A zanemarljiva prednost","Računska nerazločljivost od enakomerne porazdelitve"]},
+
+{id:"p3-nepred", p:3, tema:"Nepredvidljivost", vrsta:"razlaga",
+ q:"Katera je minimalna lastnost varnega PRG in zakaj je nujna?",
+ a:`<p>Minimalna lastnost je <b>nepredvidljivost</b>: iz prvih i bitov izhoda učinkovito ne moremo napovedati bita i+1.</p>
+<p>Zakaj je nujna: protokoli imajo znano strukturo, zato napadalec pogosto pozna začetek čistopisa. Iz c ⊕ m izračuna začetek podloge G(k). Če je G predvidljiv, iz tega napove naslednje bite podloge in <b>dešifrira celotno sporočilo</b>.</p>`,
+ tocke:["Nepredvidljivost","Znan začetek PT → začetek podloge","Predvidljiv G → dešifriramo vse"]},
+
+{id:"p3-lcg", p:3, tema:"LCG", vrsta:"napad",
+ q:"Kaj je LCG in zakaj ni primeren za kriptografijo? Opiši napad z znanim delom čistopisa.",
+ a:`<div class="eq">X_{n+1} = (a · X_n + c) mod m,   X₀ = seme</div>
+<p>LCG je deterministični in učinkovit generator; z ustreznimi parametri ima polno periodo (Hull-Dobell). Primeri: rand() v C, <code>java.util.Random</code> (48-bitni LCG).</p>
+<p>Za kriptografijo ni primeren:</p>
+<ul><li>iz nekaj zaporednih izhodov ga predvidimo, tudi brez parametrov;</li><li>zaporedja so korelirana;</li><li>slabi parametri dajo kratko periodo.</li></ul>
+<p><b>Napad:</b> podloga[0:4] = c[0:4] ⊕ znan_začetek[0:4] = stanje X₁. Iz X₁ izračunamo X₂, X₃, … in dešifriramo celoten tajnopis brez prvotnega ključa. V Javi zato za kriptografijo uporabimo <code>SecureRandom</code>.</p>`,
+ tocke:["Formula LCG","Predvidljiv / koreliran","Znan PT → stanje → vsa naslednja stanja","Java: SecureRandom namesto Random"]},
+
+{id:"p3-zanem", p:3, tema:"Zanemarljivo", vrsta:"definicija",
+ q:"Kaj pomeni, da je verjetnost zanemarljiva oz. nezanemarljiva? Podaj praktični in teoretični vidik.",
+ a:`<p><b>Praktično</b> je ε konkretno število:</p>
+<ul><li>nezanemarljivo: ε ≥ 2⁻³⁰ (dogodek pričakujemo po približno milijardi poskusov);</li><li>zanemarljivo: ε ≤ 2⁻⁸⁰ (v življenjski dobi ključa se ne zgodi).</li></ul>
+<p><b>Teoretično</b> je ε(n) funkcija varnostnega parametra, npr. dolžine ključa. Zanemarljiva je, če pada hitreje od vsakega polinoma: za vsak c &gt; 0 velja lim f(n)·nᶜ = 0. Primeri: 2⁻ⁿ, 2^(−√n), n^(−log n).</p>
+<p><b>Učinkovito</b> pomeni v polinomskem času.</p>`,
+ tocke:["Praktično: ≤ 2⁻⁸⁰ zanemarljivo, ≥ 2⁻³⁰ nezanemarljivo","Teoretično: funkcija, pada hitreje od 1/nᶜ","Primer (2⁻ⁿ)"]},
+
+{id:"p3-ss", p:3, tema:"Semantična varnost", vrsta:"definicija",
+ q:"Kaj je semantična varnost? Opiši varnostni eksperiment in definiraj prednost Adv_SS.",
+ a:`<p>Semantična varnost je <b>šibkejša različica popolne tajnosti</b>. Ima šibkejša zagotovila, zato pa dovoli krajše ključe. Zahteve so omiljene:</p>
+<ol><li>napadalec je učinkovit;</li><li>razlika verjetnosti je lahko neničelna, a zanemarljiva;</li><li>pogoj velja le za sporočila, ki jih napadalec zna ustvariti.</li></ol>
+<p><b>Eksperiment</b> (kljubovalec in napadalec), model grožnje: napadalec vidi le en tajnopis; cilj: razbrati karkoli o PT. Za b ∈ {0,1}:</p>
+<ol><li>napadalec pošlje m₀, m₁ enake dolžine;</li><li>kljubovalec izbere k ← K in vrne c = E(k, m_b);</li><li>napadalec vrne b̂.</li></ol>
+<div class="eq">W_b … dogodek, da napadalec v eksperimentu b vrne 1
+Adv_SS[A, ζ] = | Pr[W₀] − Pr[W₁] |
+ζ je semantično varna  ⟺  za vsak učinkovit A: Adv_SS[A, ζ] &lt; ε (zanemarljiv)</div>`,
+ tocke:["Šibkejša od popolne tajnosti, krajši ključi","Eksperiment: m₀, m₁ → E(k, m_b) → ugib","Adv_SS = |Pr[W₀] − Pr[W₁]|","Varna, če je prednost zanemarljiva za vsak učinkovit A"]},
+
+{id:"p3-eks", p:3, tema:"Varnostni eksperiment", vrsta:"razlaga",
+ q:"Kaj določimo pri varnostnem eksperimentu? Kakšen je model grožnje in cilj napadalca pri enkratni semantični varnosti?",
+ a:`<p>V eksperimentu si izmenjujeta sporočila <b>kljubovalec</b>, ki uporablja konstrukt, katerega varnost definiramo, in <b>napadalec</b>, ki ga skuša razbiti. Določimo:</p>
+<ul><li><b>model grožnje</b>: kaj napadalec zmore;</li><li><b>cilj napadalca</b>: kdaj je napad uspešen.</li></ul>
+<p>Pri enkratni semantični varnosti je model grožnje <b>napad zgolj s tajnopisom</b> (napadalec vidi le en tajnopis; vsako sporočilo ima svoj ključ), cilj pa je <b>iz tajnopisa razbrati karkoli o čistopisu</b>.</p>
+<p>Če je šifra semantično varna, učinkovit napadalec ne more ugotoviti nobenega predikata čistopisa (npr. prvega bita).</p>`,
+ tocke:["Kljubovalec in napadalec","Model grožnje + cilj napadalca","Enkratna SS: en tajnopis (ciphertext-only)","Cilj: karkoli o PT"]},
+
+{id:"p3-code-lcg", p:3, tema:"Prepoznaj kodo", vrsta:"koda",
+ q:"Kaj implementirata funkciji G in E? Ali je šifra E varna? Kako bi jo napadel?",
+ code:`def G(seme, n):
+    x = int.from_bytes(seme, "big") % 2**32
+    izhod = b""
+    while len(izhod) < n:
+        x = (1664525 * x + 1013904223) % 2**32
+        izhod += x.to_bytes(4, "big")
+    return izhod[:n]
+
+def E(k, m):
+    return bytes(a ^ b for a, b in zip(m, G(k, len(m))))`,
+ a:`<p><b>G</b> je 32-bitni <b>LCG</b> (X_{n+1} = aX_n + c mod 2³²), torej psevdonaključni generator. <b>E</b> je <b>tokovna šifra</b>: c = m ⊕ G(k, |m|).</p>
+<p>Šifra <b>ni varna</b>, ker je LCG predvidljiv. Z <b>znanim delom čistopisa</b> (vsaj 4 bajti) izračunamo c[0:4] ⊕ m[0:4], kar je stanje X₁. Iz njega generiramo vsa naslednja stanja in dešifriramo cel tajnopis brez ključa.</p>
+<p>Poleg tega šifra nima nonce (isti ključ ⇒ dvojna podloga) in ne zagotavlja celovitosti.</p>`,
+ tocke:["G = LCG","E = tokovna šifra (XOR s podlogo)","Ni varna: predvidljiv generator","Napad z znanim čistopisom prek stanja X₁"]},
+
+/* ---------- P4 ---------- */
+{id:"p4-prf", p:4, tema:"PRF", vrsta:"definicija",
+ q:"Kaj je psevdonaključna funkcija (PRF) in kdaj je varna?",
+ a:`<p>PRF je funkcija F : K × X → Y, ki jo učinkovito izračunamo z determinističnim algoritmom.</p>
+<div class="eq">Funs[X, Y] … množica vseh funkcij X → Y
+S_F = { F(k,·) : k ∈ K } ⊆ Funs[X, Y]</div>
+<p>F je <b>varna PRF</b>, če naključno izbrana funkcija f iz Funs[X,Y] ni računsko razločljiva od F(k,·) z naključnim k. Prednost napadalca pri razločevanju (s poizvedbami x → f(x)) je zanemarljiva.</p>
+<p>Iz PRF dobimo varen PRG: G_CTR(k) = F(k,0) ‖ F(k,1) ‖ … (vzporedljiv).</p>`,
+ tocke:["F: K × X → Y, učinkovita, deterministična","Primerjava z naključno funkcijo iz Funs[X,Y]","Varna: zanemarljiva prednost pri razločevanju"]},
+
+{id:"p4-prp", p:4, tema:"PRP", vrsta:"naštej",
+ q:"Kaj je psevdonaključna permutacija? Naštej dva algoritma, ki sta PRP, z velikostjo bloka in ključa.",
+ a:`<p>PRP je E : K × X → X, kjer je E(k,·) injektivna (permutacija), za vsak k pa obstaja učinkovit inverzni algoritem D(k,·). Velja S_E = { E(k,·) : k ∈ K } ⊆ Perms[X].</p>
+<p><b>Varna PRP</b> je računsko nerazločljiva od naključne permutacije iz Perms[X]. Varna PRP je <b>varna bločna šifra</b> in je hkrati tudi PRF (X = Y).</p>
+<ul><li><b>AES</b>: blok n = 128 b, ključ k = 128 / 192 / 256 b.</li><li><b>3DES</b>: blok n = 64 b, ključ k = 168 b.</li></ul>`,
+ tocke:["E: K × X → X, permutacija, obstaja inverz D","Varna = nerazločljiva od naključne permutacije","AES: 128 b blok, 128/192/256 b ključ","3DES: 64 b blok, 168 b ključ"]},
+
+{id:"p4-ecb", p:4, tema:"ECB", vrsta:"razlaga",
+ q:"Kako deluje elektronska kodirna knjiga (ECB) in zakaj ni semantično varna?",
+ a:`<p>Čistopis razdelimo na bloke in vsakega šifriramo zase: c[i] = E(k, m[i]).</p>
+<p><b>Težava:</b> m[0] = m[1] ⇒ c[0] = c[1]. Enaki bloki čistopisa dajo enake bloke tajnopisa.</p>
+<p><b>Napad v eksperimentu SS:</b> napadalec pošlje m₀ = (a, a) in m₁ = (a, b). Če sta bloka tajnopisa enaka, vrne 0, sicer 1. Prednost je 1. ECB ni semantično varna za sporočila, daljša od 1 bloka.</p>
+<p>Na vajah smo tako razkrili šifrirane ocene.</p>`,
+ tocke:["Vsak blok neodvisno","m[0] = m[1] ⇒ c[0] = c[1]","Napad v eksperimentu, prednost 1","Ni SS pri več kot 1 bloku"]},
+
+{id:"p4-cpa", p:4, tema:"Večkratna semantična varnost", vrsta:"definicija",
+ q:"Kaj je večkratna semantična varnost (varnost CPA)? Opiši model grožnje in eksperiment.",
+ a:`<p>Varnost, ko <b>isti ključ</b> uporabimo za šifriranje <b>več sporočil</b>.</p>
+<p><b>Model grožnje:</b> napad z izbranim čistopisom (CPA). Napadalec vidi več tajnopisov z istim ključem in lahko pridobi tajnopis za poljuben čistopis. <b>Cilj:</b> razbrati karkoli o čistopisu.</p>
+<p><b>Eksperiment X_b</b> ima q ponovitev. V vsaki napadalec ustvari par sporočil (m_{i,0}, m_{i,1}) in ju pošlje kljubovalcu, ta šifrira m_{i,b} (b je ves čas isti) in vrne tajnopis. Na koncu napadalec ugiba b.</p>
+<div class="eq">Adv_CPA[A, ζ] = | Pr[W₀] − Pr[W₁] | &lt; ε   (za vsak učinkovit A)</div>
+<p>Varnost CPA ščiti le pred <b>pasivnim</b> napadalcem. Primera sta CBC in CTR z naključnim IV.</p>`,
+ tocke:["Isti ključ za več sporočil","Napad z izbranim čistopisom","q ponovitev, kljubovalec vedno šifrira m_b","Adv_CPA zanemarljiva; le pasivni napadalec"]},
+
+{id:"p4-det", p:4, tema:"Deterministično šifriranje", vrsta:"razlaga",
+ q:"Zakaj deterministična šifra ni večkratno semantično varna? Kako to rešimo?",
+ a:`<p>Deterministična šifra enak čistopis vedno šifrira v enak tajnopis: m₀ = m₁ ⇒ E(k, m₀) = E(k, m₁). Napadalec ugotovi, ali sta dve šifrirani sporočili enaki. To je posebej problematično, kadar je M majhna.</p>
+<p><b>Napad:</b> v 1. poizvedbi pošlje (m₀, m₀) in dobi c = E(k, m₀). V 2. pošlje (m₀, m₁) in primerja: če je tajnopis enak c, je b = 0.</p>
+<p><b>Rešitev:</b> šifriranje mora pri enakih čistopisih vračati različne tajnopise, kar dosežemo na dva načina:</p>
+<ol><li><b>slučajnostno šifriranje</b> (naključna vrednost, npr. IV);</li><li><b>šifriranje z vrednostjo NONCE</b>.</li></ol>`,
+ tocke:["Enak PT → enak CT","Napad z dvema poizvedbama","Slučajnostno šifriranje","Šifriranje z NONCE"]},
+
+{id:"p4-nonce", p:4, tema:"NONCE", vrsta:"razlaga",
+ q:"Kaj je nonce in zakaj ga uporabljamo? Na katera dva načina ga lahko izberemo?",
+ a:`<p><b>NONCE</b> (number used only once) je enolična vrednost, ki se pri istem ključu ne ponovi. Algoritma E in D sta deterministična, a dobita dodaten argument nonce. Par (k, nonce) se uporabi le za eno sporočilo, zato lahko z istim ključem šifriramo več sporočil in dosežemo varnost CPA.</p>
+<ol><li><b>Nonce je števec</b> (npr. številka mrežnega paketa). Uporabimo ga, ko pošiljatelj in prejemnik hranita stanje; tedaj nonce ni treba pošiljati.</li><li><b>Nonce je naključen</b>. Podobno je slučajnostnemu šifriranju, le da ga izrecno izbere pošiljatelj in ga je treba vedno poslati.</li></ol>
+<p>Sistem mora biti varen, tudi če napadalec nonce izbira, ne sme pa jih ponavljati.</p>`,
+ tocke:["Number used once, enoličen pri istem ključu","Omogoča več sporočil z istim ključem (CPA)","Števec (stanje, ni treba pošiljati)","Naključen (vedno ga pošljemo)"]},
+
+{id:"p4-nonce2", p:4, tema:"NONCE", vrsta:"razlaga",
+ q:"Ali je v redu, če z istim ključem dvakrat uporabimo isti nonce/IV? Kaj se zgodi pri CTR (in GCM)?",
+ a:`<p><b>Ne.</b> Pri istem ključu se nonce oziroma IV ne sme ponoviti.</p>
+<p>Pri <b>CTR</b> (in GCM, ki temelji na CTR) isti (k, IV) ustvari <b>isto podlogo</b> F(k, IV), F(k, IV+1), …, zato dobimo <b>dvojno podlogo</b>: c₁ ⊕ c₂ = m₁ ⊕ m₂. Šifriranje postane tudi deterministično (enak PT → enak CT), kar pomeni, da ni varno zoper CPA.</p>
+<p>Pri CTR IV-ji ne smejo biti niti preblizu, sicer se števci prekrivajo. Pri <b>CBC</b> ponovljen IV razkrije enake začetke sporočil; tam mora biti IV tudi nepredvidljiv.</p>`,
+ tocke:["Ne, nonce se ne sme ponoviti","CTR: ista podloga → c₁ ⊕ c₂ = m₁ ⊕ m₂","Deterministično → ni CPA","CBC: IV naključen in nepredvidljiv"]},
+
+{id:"p4-cbc", p:4, tema:"CBC", vrsta:"shema",
+ q:"Nariši in opiši šifriranje v načinu CBC z naključnim IV. Kakšne so zahteve za IV, kakšno varnost zagotavlja in kakšna je varnostna meja?",
+ a:`${CBC_SVG}
+<div class="eq">c[0] = E(k, m[0] ⊕ IV),   c[i] = E(k, m[i] ⊕ c[i−1])
+m[i] = D(k, c[i]) ⊕ c[i−1]
+Adv_CPA[A, E_CBC] ≤ 2·Adv_PRP[B, E] + 2·q²·L²/|X|   ⇒  2·q²·L² ≪ |X|
+AES: q·L &lt; 2⁴⁸ (cilj 2⁻³²) → po 2⁴⁸ blokih zamenjaj ključ</div>
+<ul><li>Če je E varna PRP, je CBC <b>semantično varna zoper CPA</b>, torej varna proti pasivnemu napadalcu.</li><li>IV mora biti <b>naključen in nepredvidljiv</b> in se pri istem k ne sme ponoviti.</li><li>Šifriranje je <b>nujno zaporedno</b>; dešifriranje se da povzporediti.</li><li>Zadnji blok je treba <b>podložiti</b> (PKCS#7).</li><li>Ne zagotavlja celovitosti (podložni orakelj, sprememba IV).</li></ul>`,
+ tocke:["Shema: m[i] ⊕ c[i−1] → E","IV naključen in nepredvidljiv","Varna CPA, meja 2q²L²/|X|","Zaporedno šifriranje, podlaganje"]},
+
+{id:"p4-ctr", p:4, tema:"CTR", vrsta:"shema",
+ q:"Nariši in opiši števčni način (CTR) z naključnim IV. Katere so njegove prednosti pred CBC?",
+ a:`${CTR_SVG}
+<div class="eq">IV ← {0,1}ⁿ naključno pred vsakim šifriranjem
+c[i] = m[i] ⊕ F(k, IV + i)
+Adv_CPA[A, E_CTR] ≤ 2·Adv_PRF[B, F] + 2·q²·L/|X|   ⇒  2·q²·L ≪ |X|   (q·√L &lt; 2⁴⁸)</div>
+<ul><li>Iz bločne šifre naredi <b>tokovno šifro</b>; potrebujemo le PRF, inverz ni potreben.</li><li>Šifriranje in dešifriranje se da v celoti <b>povzporediti</b>.</li><li><b>Podlaganje ni potrebno</b>.</li><li>Boljša meja (L namesto L²).</li><li>Je <b>semantično varen zoper CPA</b>, ne zagotavlja pa celovitosti (gnetljivost).</li><li>IV se ne sme ponoviti. Varianta z nonce: IV = nonce ‖ števec.</li></ul>`,
+ tocke:["c[i] = m[i] ⊕ F(k, IV+i)","Le PRF, vzporedljiv, brez podloge","Varna CPA, meja 2q²L/|X|","IV se ne ponovi; gnetljiv"]},
+
+{id:"p4-cmp", p:4, tema:"CBC proti CTR", vrsta:"primerjava",
+ q:"Primerjaj načina CBC in CTR. Kateri je boljši in zakaj?",
+ a:`<p>Oba sta ob pravilni uporabi <b>varna zoper CPA</b> in nobeden ne zagotavlja celovitosti.</p>
+<ul><li><b>CBC</b>: potrebuje PRP (inverz D); šifriranje je zaporedno; potrebuje podlogo; IV mora biti nepredvidljiv; meja 2q²L²/|X| (q·L &lt; 2⁴⁸).</li><li><b>CTR</b>: potrebuje le PRF; v celoti je vzporedljiv; podloge ne potrebuje; IV se le ne sme ponoviti; meja 2q²L/|X| (q·√L &lt; 2⁴⁸).</li></ul>
+<p>Boljši je <b>CTR</b>, ki CBC izpodriva. TLS 1.3 CBC ne podpira več.</p>`,
+ tocke:["Oba varna CPA, brez celovitosti","CBC: PRP, zaporedno, podloga","CTR: PRF, vzporedno, brez podloge, boljša meja","CTR je boljši (TLS 1.3)"]},
+
+{id:"p4-pad", p:4, tema:"Podlaganje", vrsta:"razlaga",
+ q:"Kako deluje podlaganje PKCS#7 pri CBC? Zakaj moramo pri sporočilu, ki je večkratnik velikosti bloka, dodati cel nov blok?",
+ a:`<p>Če zadnjemu bloku manjka n bajtov, dodamo n bajtov, vsakega z vrednostjo n. Če ne manjka nič, dodamo <b>cel nov blok</b>, kjer je vsaka vrednost 16 (pri 16-bajtnem bloku).</p>
+<p>Nov blok potrebujemo, ker mora biti podlaganje <b>injektivno</b> (odstranljivo brez dvoumnosti). Če bi sporočilo, ki se slučajno konča z 0x01, pustili brez podloge, ne bi vedeli, ali je 0x01 podloga ali del sporočila. Pri dešifriranju zadnji bajt vedno pove, koliko bajtov odstranimo.</p>`,
+ tocke:["Manjka n → n bajtov vrednosti n","Poln blok → nov blok vrednosti 16","Injektivnost / enolično odstranjevanje"]},
+
+{id:"p4-code-ctr", p:4, tema:"Prepoznaj kodo", vrsta:"koda",
+ q:"Kateri algoritem oz. način delovanja implementira spodnja koda? Kakšno varnost zagotavlja in kaj bi se zgodilo, če bi bil iv konstanten?",
+ code:`def sifriraj(k, m):
+    iv = os.urandom(16)
+    stevec = int.from_bytes(iv, "big")
+    podloga = b""
+    while len(podloga) < len(m):
+        blok = (stevec % 2**128).to_bytes(16, "big")
+        podloga += AES(k).encrypt_block(blok)
+        stevec += 1
+    c = bytes(a ^ b for a, b in zip(m, podloga))
+    return iv + c`,
+ a:`<p>To je <b>AES v števčnem načinu (CTR) z naključnim IV</b>. Podloga je E(k, IV) ‖ E(k, IV+1) ‖ …, ki jo z XOR združimo s čistopisom. Bločna šifra deluje kot tokovna šifra; podloge ni.</p>
+<p>Zagotavlja <b>semantično varnost zoper CPA</b> (pasivni napadalec), <b>ne</b> pa celovitosti: je gnetljiv in ni varen zoper CCA.</p>
+<p>Če bi bil <b>iv konstanten</b>, bi vsa sporočila dobila isto podlogo, zato bi nastala <b>dvojna podloga</b> (c₁ ⊕ c₂ = m₁ ⊕ m₂). Šifra bi bila deterministična in ne bi bila več varna zoper CPA.</p>`,
+ tocke:["CTR (števčni način) z AES","Varna CPA, brez celovitosti","Konstanten IV → dvojna podloga / deterministično"]},
+
+{id:"p4-code-cbc", p:4, tema:"Prepoznaj kodo", vrsta:"koda",
+ q:"Kateri način delovanja implementira koda? Zakaj je potrebna funkcija podlozi_pkcs7?",
+ code:`def sifriraj(k, m):
+    m = podlozi_pkcs7(m, 16)
+    iv = os.urandom(16)
+    prejsnji, c = iv, b""
+    for i in range(0, len(m), 16):
+        blok = xor(m[i:i+16], prejsnji)
+        prejsnji = AES(k).encrypt_block(blok)
+        c += prejsnji
+    return iv + c`,
+ a:`<p>To je <b>CBC z naključnim IV</b>: vsak blok čistopisa pred šifriranjem z XOR združimo s prejšnjim blokom tajnopisa (prvega z IV).</p>
+<p>Podlaganje je potrebno, ker bločna šifra šifrira le cele bloke (16 B), zadnji blok čistopisa pa je lahko krajši. PKCS#7 doda n bajtov vrednosti n (ali cel blok, če ne manjka nič).</p>
+<p>Varnost: CPA, če je IV naključen in nepredvidljiv; celovitosti ne zagotavlja.</p>`,
+ tocke:["CBC","XOR s prejšnjim blokom tajnopisa / IV","Podloga: bloki morajo biti polni","Varna CPA, brez celovitosti"]},
+
+{id:"p4-code-ecb", p:4, tema:"Prepoznaj kodo", vrsta:"koda",
+ q:"Kateri način delovanja implementira koda? Ali je varen? Kaj bi napadalec izvedel iz tajnopisa?",
+ code:`def sifriraj(k, m):
+    m = podlozi_pkcs7(m, 16)
+    return b"".join(AES(k).encrypt_block(m[i:i+16])
+                    for i in range(0, len(m), 16))`,
+ a:`<p>To je <b>ECB</b> (elektronska kodirna knjiga): vsak blok se šifrira neodvisno, brez IV.</p>
+<p><b>Ni semantično varen</b> (za več kot 1 blok) in je determinističen, zato ni varen niti zoper CPA. Napadalec vidi, kateri bloki čistopisa so enaki (enaki bloki tajnopisa), kar razkrije vzorce, ponavljanja in enaka sporočila (napad na ocene z vaj).</p>`,
+ tocke:["ECB","Ni SS, determinističen, ni CPA","Enaki bloki PT → enaki bloki CT"]},
+
+/* ---------- P5 ---------- */
+{id:"p5-mac", p:5, tema:"MAC", vrsta:"definicija",
+ q:"Kaj je celovitost in kaj je overitvena koda sporočila (MAC)? Naštej njene algoritme z vhodi in izhodi.",
+ a:`<p><b>Celovitost</b> je lastnost, da je vsebina podatka popolna in se od nastanka ni spremenila. V praksi spremembe <b>zaznamo</b>. Celovitost ne nudi tajnosti.</p>
+<div class="eq">I = (S, V) nad (K, M, T),  |T| ≪ |M|
+S : K × M → T          (vhod: ključ, sporočilo; izhod: značka t)
+V : K × M × T → {0,1}  (vhod: ključ, sporočilo, značka; izhod: veljavna / ne)
+∀k, m:  V(k, m, S(k, m)) = 1</div>
+<p>Uporaba: varovanje sporočil med prenosom, preverjanje programske opreme, varovanje datotek.</p>`,
+ tocke:["Celovitost = zaznamo spremembe, ne tajnost","S: K × M → T","V: K × M × T → {0,1}","Doslednost V(k,m,S(k,m)) = 1"]},
+
+{id:"p5-kljuc", p:5, tema:"MAC", vrsta:"razlaga",
+ q:"Zakaj overitvena koda sporočila potrebuje ključ? Pokaži na primeru CRC.",
+ a:`<p>CRC je zasnovan za zaznavanje <b>naključnih</b> napak in ključa nima. Napadalec prestreže (m, t), sporočilo spremeni v m', izračuna t' = CRC(m') in prejemniku pošlje (m', t'). Preverjanje uspe in sprememba ostane nezaznana.</p>
+<p><b>Nauk:</b> značko smeta izračunati le pošiljatelj in prejemnik, ki poznata skrivni ključ.</p>`,
+ tocke:["CRC nima ključa","Napadalec sam izračuna novo značko","Nauk: potrebujemo skrivni ključ"]},
+
+{id:"p5-varenmac", p:5, tema:"Varen MAC", vrsta:"definicija",
+ q:"Kdaj je MAC varen? Opiši model grožnje, cilj napadalca in definicijo prednosti.",
+ a:`<p><b>Model grožnje:</b> napad z izbranim sporočilom. Napadalec za m₁ … m_q pridobi značke t_i = S(k, m_i).</p>
+<p><b>Cilj:</b> <b>stvarni ponaredek</b>, tj. nov veljaven par (m, t), kjer V(k, m, t) = 1 in (m, t) ∉ {(m₁, t₁) … (m_q, t_q)}.</p>
+<div class="eq">Adv_MAC[A, I] = Pr[b = 1] &lt; ε   (za vsak učinkovit A)</div>
+<p>Varen MAC zagotavlja, da napadalec ne more ustvariti veljavne značke za novo sporočilo in iz (m, t) ne more ustvariti nove značke t' ≠ t.</p>`,
+ tocke:["Napad z izbranim sporočilom","Stvarni ponaredek: nov veljaven (m, t)","Adv_MAC zanemarljiva","Tudi nova značka za staro sporočilo šteje"]},
+
+{id:"p5-prfmac", p:5, tema:"MAC iz PRF", vrsta:"razlaga",
+ q:"Kako iz psevdonaključne funkcije naredimo MAC? Kakšna je varnostna meja in zakaj značka ne sme biti prekratka?",
+ a:`<div class="eq">S(k, m) := F(k, m)        V(k, m, t) := 1 ntk. t = F(k, m)
+Adv_MAC[A, I_F] ≤ Adv_PRF[B, F] + 1/|Y|</div>
+<p>Če je F varna PRF in je 1/|Y| zanemarljivo (npr. |Y| = 2⁸⁰), je I_F varen MAC. Za pravo naključno funkcijo je f(m) neodvisna od f(m₁) … f(m_q), zato lahko napadalec značko le ugiba.</p>
+<p>Pri kratki znački, npr. T = {0,1}¹⁰ ali {0,1}³², napadalec preprosto ugane naključno značko z verjetnostjo 2⁻¹⁰ oziroma 2⁻³², kar ni zanemarljivo.</p>
+<p><b>Lema o krajšanju:</b> značko smemo skrajšati na t bitov, dokler je 2⁻ᵗ zanemarljivo.</p>`,
+ tocke:["S = F(k, m), V preveri enakost","Adv_MAC ≤ Adv_PRF + 1/|Y|","Kratka značka → ugibanje","Lema o krajšanju"]},
+
+{id:"p5-cbcmac", p:5, tema:"CBC-MAC, ECBC-MAC", vrsta:"napad",
+ q:"Zakaj osnovni (raw) CBC-MAC ni varen MAC? Kako to popravi ECBC-MAC in kakšna je njegova varnostna meja?",
+ a:`<p><b>Raw CBC-MAC</b> verižno šifrira bloke brez zadnjega šifriranja. Je ranljiv na <b>napad s podaljšanjem sporočila</b>: izberemo enoblokovno m, pridobimo t = E(k, m), nato ([m, t ⊕ m], t) predstavlja stvarni ponaredek, saj E(k, (t ⊕ m) ⊕ t) = E(k, m) = t.</p>
+<p><b>ECBC-MAC</b> rezultat CBC-MAC še enkrat šifrira z <b>drugim ključem</b> k₁, s čimer prepreči podaljševanje.</p>
+<div class="eq">Adv_PRF[A, F_ECBC] ≤ Adv_PRP[B, E] + 2·q²/|X|   ⇒  varen, dokler q ≪ |X|^(1/2)
+AES: zamenjaj ključ po 2⁴⁸ sporočilih</div>
+<p>Podlaganje mora biti injektivno (ISO: 100…0); same ničle niso dovolj.</p>`,
+ tocke:["Raw CBC-MAC: napad s podaljšanjem","Ponaredek ([m, t ⊕ m], t)","ECBC: zadnje šifriranje z drugim ključem","Meja 2q²/|X|, injektivna podloga"]},
+
+{id:"p5-cmac", p:5, tema:"CMAC", vrsta:"razlaga",
+ q:"Opiši konstrukcijo CMAC. Kako reši problem podaljšanja in podlaganja?",
+ a:`<p>CMAC (RFC 4493) je različica CBC-MAC s tremi ključi (k, k₁, k₂), pri čemer sta k₁ in k₂ izpeljana iz k.</p>
+<ul><li>Na koncu ni dodatnega šifriranja. Pred zadnjo uporabo E(k,·) vmesnemu rezultatu z XOR dodamo ključ, kar prepreči napad s podaljšanjem.</li><li><b>k₁</b> uporabimo, če je bilo sporočilo <b>podloženo</b>, <b>k₂</b> pa, ko podlaganje ni potrebno.</li><li>Ko je sporočilo večkratnik bloka, dodaten blok ni potreben; dvoumnost razreši izbira ključa.</li></ul>`,
+ tocke:["Trije ključi k, k₁, k₂ (k₁, k₂ izpeljana iz k)","Ključ dodamo pred zadnjo E(k,·)","k₁ s podlogo, k₂ brez","Ni dodatnega bloka / šifriranja"]},
+
+{id:"p5-trk", p:5, tema:"Zgoščevalna funkcija", vrsta:"definicija",
+ q:"Kaj je zgoščevalna funkcija in kaj je trk (kolizija)? Ali obstajajo zgoščevalne funkcije brez trkov?",
+ a:`<p>Zgoščevalna funkcija H : M → T, kjer |T| ≪ |M|. Rezultat se imenuje zgostitev, zgoščena vrednost ali izvleček.</p>
+<p><b>Trk</b> sta sporočili m₁ ≠ m₂ z enako zgostitvijo H(m₁) = H(m₂).</p>
+<p>Funkcije brez trkov ne obstajajo: ker je |T| ≪ |M|, trki po načelu golobnjaka vedno obstajajo. Zahtevamo le, da jih je učinkovito nemogoče <b>najti</b>.</p>`,
+ tocke:["H: M → T, |T| ≪ |M|","Trk: m₁ ≠ m₂, H(m₁) = H(m₂)","Trki vedno obstajajo"]},
+
+{id:"p5-odporna", p:5, tema:"Odpornost na trke", vrsta:"definicija",
+ q:"Kaj pomeni, da je zgoščevalna funkcija odporna na trke? Navedi primere odpornih in neodpornih funkcij.",
+ a:`<div class="eq">H je odporna na trke, če za vsak (ekspliciten) učinkovit algoritem A velja:
+Adv_CR[A, H] = Pr[A vrne trk v H] &lt; ε   (zanemarljiv)</div>
+<p><b>Odporne:</b> SHA-2 (SHA-224, SHA-256, SHA-384, SHA-512, SHA-512/224, SHA-512/256), SHA-3, BLAKE2/3, Whirlpool.</p>
+<p><b>Znani trki:</b> SHA-1 (SHAttered), MD2, MD4, MD5.</p>
+<p>Uporaba: S_D(k, m) = S(k, H(m)) je varen MAC za dolga sporočila, če je H odporna na trke. Iz trka bi dobili ponaredek (m₂, t).</p>`,
+ tocke:["Noben učinkovit A ne najde trka (zanemarljivo)","Odporne: SHA-2, SHA-3 …","Neodporne: SHA-1, MD5"]},
+
+{id:"p5-roj", p:5, tema:"Paradoks rojstnega dne", vrsta:"razlaga",
+ q:"Kaj pravi paradoks rojstnega dne in kakšna je posledica za iskanje trkov? Koliko dela potrebuje splošen napad na SHA-256?",
+ a:`<div class="eq">n ≈ 1,2·√B vzorčenj iz [1 … B]  ⇒  Pr[dve enaki vrednosti] ≥ ½
+Rojstni dnevi: 1,2·√366 ≈ 23 oseb</div>
+<p><b>Splošen napad:</b> izberemo 2^(n/2) naključnih sporočil, jih zgostimo in iščemo enaki zgostitvi; če ju ni, ponovimo. Čas in prostor O(2^(n/2)).</p>
+<p>Primeri:</p>
+<ul><li>MD5 (128 b): O(2⁶⁴)</li><li>SHA-1 (160 b): O(2⁸⁰)</li><li>SHA-256: <b>O(2¹²⁸)</b></li><li>SHA-512 in Whirlpool: O(2²⁵⁶)</li></ul>
+<p>Izvleček mora biti zato dvakrat daljši od želene varnosti.</p>`,
+ tocke:["n ≈ 1,2·√B za verjetnost ½","Splošen napad O(2^(n/2))","SHA-256: 2¹²⁸"]},
+
+{id:"p5-md", p:5, tema:"Merkle-Damgård", vrsta:"razlaga",
+ q:"Opiši paradigmo Merkle-Damgård. Kaj zagotavlja in kaj je kompresijska funkcija Davies-Meyer?",
+ a:`<p>Paradigma iz kompresijske funkcije za kratka sporočila h : T × X → T zgradi zgoščevalno funkcijo H za poljubno dolga sporočila. Bloke verižimo: H₀ = IV, H_i = h(H_{i−1}, m[i]). Podloga je 100…0 ‖ bitna dolžina(m); če ni prostora, dodamo nov blok.</p>
+<p><b>Izrek:</b> če je h odporna na trke, je odporna tudi H. Zadošča torej, da naredimo dobro kompresijsko funkcijo. Na tej paradigmi temeljijo MD5, SHA-1 in SHA-2.</p>
+<p><b>Davies-Meyer:</b> h(H, m) = E(m, H) ⊕ H, kompresijska funkcija iz bločne šifre, kjer je blok sporočila ključ. SHA-256 = Merkle-Damgård + Davies-Meyer + SHACAL-2.</p>`,
+ tocke:["h: T × X → T, veriženje od IV","Podloga 100…0 ‖ dolžina","h odporna ⇒ H odporna","Davies-Meyer: E(m, H) ⊕ H"]},
+
+{id:"p5-hmac", p:5, tema:"HMAC", vrsta:"razlaga",
+ q:"Zakaj H(k ‖ m) ni varen MAC? Kako je definiran HMAC in kaj potrebuje za varnost?",
+ a:`<p>Pri zgoščevalnih funkcijah Merkle-Damgård iz H(k ‖ m) brez ključa izračunamo H(k ‖ m ‖ podloga ‖ p) za poljuben p (<b>napad s podaljšanjem</b>). Tako dobimo stvarni ponaredek.</p>
+<div class="eq">HMAC(k, m) = H( (k ⊕ opad) ‖ H( (k ⊕ ipad) ‖ m ) )     ipad, opad … javni konstanti</div>
+<p>HMAC (RFC 2104) uporablja le zgoščevalno funkcijo, tipično SHA-256. Domnevno je <b>varna PRF</b>, zato je varen MAC. Varnost <b>ne zahteva odpornosti na trke</b>, zato je npr. HMAC-SHA1-96 v IPsec še varen.</p>`,
+ tocke:["H(k‖m): napad s podaljšanjem","Formula HMAC z ipad/opad","Varna PRF → varen MAC","Ne potrebuje odpornosti na trke"]},
+
+{id:"p5-cas", p:5, tema:"Napad z merjenjem časa", vrsta:"napad",
+ q:"Kaj je napad z merjenjem časa pri preverjanju značke MAC in kako se pred njim zaščitimo?",
+ a:`<p>To je napad po <b>stranskem kanalu</b>: napadalec analizira čas odziva sistema. Izkorišča napako v <b>implementaciji</b>, ne v konstrukciji.</p>
+<p>Primerjava <code>sign(k, m) == tag</code> primerja bajte v zanki in se <b>ustavi pri prvem različnem bajtu</b>. Napadalec pošlje želeno m z ničelno značko in preizkusi vse vrednosti prvega bajta; pri pravi vrednosti strežnik potrebuje malo dlje. Nato enako ponovi za vsak naslednji bajt.</p>
+<p><b>Zaščita:</b></p>
+<ul><li>funkcija knjižnice <code>verify(tag)</code>;</li><li>primerjava v konstantnem času (<code>constant_time.bytes_eq</code>, v Javi <code>MessageDigest.isEqual</code>);</li><li>v skrajnem primeru <code>sign(k, recomputed) == sign(k, tag)</code>.</li></ul>
+<p>Lastnih kriptografskih gradnikov ne implementiramo sami.</p>`,
+ tocke:["Stranski kanal, napaka implementacije","== se ustavi pri prvem različnem bajtu","Ugibanje bajt za bajtom","Primerjava v konstantnem času / verify()"]},
+
+{id:"p5-otmac", p:5, tema:"Enkratni MAC, Carter-Wegman", vrsta:"razlaga",
+ q:"Kaj je enkratni MAC? Kako ga s konstrukcijo Carter-Wegman spremenimo v večkratno varnega?",
+ a:`<p><b>Enkratni MAC</b> vsako sporočilo podpiše s svojim ključem. Varen je zoper <b>vse</b> napadalce, tudi neomejene (analogija z OTP), in je pogosto hitrejši od MAC iz PRF.</p>
+<div class="eq">Primer: ključ (a, b) ∈ {1..q}², q praštevilo
+S((a, b), m) = P_m(a) + b  mod q,   P_m(x) = m[L]·x^L + … + m[1]·x</div>
+<p>En podpis da eno enačbo z dvema neznankama, zato ključa ne razkrije. Dva podpisa z istim ključem ga razkrijeta.</p>
+<div class="eq">Carter-Wegman:  S_CW(k₁, k₂, m) = (r, F(k₁, r) ⊕ S(k₂, m)),   r ← {0,1}ⁿ naključen</div>
+<p>Če je S enkratno varen in F varna PRF, je S_CW večkratno varen MAC z značkami dolžine 2n. Uporablja ga GCM.</p>`,
+ tocke:["Enkratni MAC: en ključ = eno sporočilo, varen zoper vse","Polinomski primer","Carter-Wegman: (r, F(k₁,r) ⊕ S(k₂,m))","Večkratno varen; GCM"]},
+
+{id:"p5-dat", p:5, tema:"Celovitost brez ključa", vrsta:"razlaga",
+ q:"Kako lahko zagotovimo celovitost programske opreme, prenesene po nezavarovanem kanalu, brez skrivnega ključa?",
+ a:`<p>Uporabimo <b>zgoščevalno funkcijo, odporno na trke</b>, in <b>javni, le bralni pomnilnik</b>, v katerega lahko pišejo le vzdrževalci.</p>
+<ol><li>Vzdrževalci zgostitev datoteke objavijo v bralnem pomnilniku.</li><li>Po prenosu datoteke lokalno izračunamo njeno zgostitev.</li><li>Primerjamo jo z objavljeno; če se ujemata, je celovitost zagotovljena.</li></ol>
+<p>Brez zaupanja vrednega bralnega pomnilnika to ne deluje, ker napadalec spremeni datoteko in tudi zgostitev.</p>`,
+ tocke:["Zgoščevalna funkcija, odporna na trke","Javni, le bralni pomnilnik","Primerjava lokalne in objavljene zgostitve"]},
+
+{id:"p5-code-eq", p:5, tema:"Prepoznaj kodo", vrsta:"koda",
+ q:"Kaj je narobe s spodnjo funkcijo za preverjanje značke? Kako bi jo popravil?",
+ code:`def preveri(kljuc, sporocilo, znacka):
+    izracunana = hmac_sha256(kljuc, sporocilo)
+    return izracunana == znacka`,
+ a:`<p>Operator <code>==</code> primerja bajte zaporedno in se <b>ustavi pri prvem različnem bajtu</b>, zato je čas odvisen od tega, koliko začetnih bajtov je pravilnih. To omogoča <b>napad z merjenjem časa</b>: napadalec ugane značko bajt za bajtom in ustvari ponaredek.</p>
+<p><b>Popravek:</b> uporabimo verify() knjižnice (<code>h.verify(znacka)</code>, ki ob neujemanju sproži InvalidSignature) ali primerjavo v konstantnem času, npr. <code>hmac.compare_digest</code>, <code>constant_time.bytes_eq</code> ali v Javi <code>MessageDigest.isEqual</code>.</p>`,
+ tocke:["== ni v konstantnem času","Napad z merjenjem časa","Popravek: verify() / primerjava v konstantnem času"]},
+
+{id:"p5-code-hk", p:5, tema:"Prepoznaj kodo", vrsta:"koda",
+ q:"Je spodnja funkcija varna overitvena koda sporočila? Utemelji.",
+ code:`def podpisi(kljuc, sporocilo):
+    return sha256(kljuc + sporocilo)`,
+ a:`<p><b>Ni varna.</b> To je naiven MAC H(k ‖ m). SHA-256 je zgrajena po paradigmi Merkle-Damgård, zato je ranljiva na <b>napad s podaljšanjem sporočila</b>: iz znane značke H(k ‖ m) brez ključa izračunamo H(k ‖ m ‖ podloga ‖ p) za poljuben p, kar je stvarni ponaredek.</p>
+<p>Pravilno je uporabiti <b>HMAC</b>: H((k ⊕ opad) ‖ H((k ⊕ ipad) ‖ m)).</p>`,
+ tocke:["Ni varna: H(k ‖ m)","Merkle-Damgård → napad s podaljšanjem","Uporabi HMAC"]},
+
+/* ---------- P6 ---------- */
+{id:"p6-ae", p:6, tema:"Overjeno šifriranje", vrsta:"definicija",
+ q:"Kaj je overjeno šifriranje? Naštej njegove algoritme z vhodi in izhodi ter pogoje, ki jih mora izpolnjevati.",
+ a:`<div class="eq">E : K × M × N → C            (vhod: ključ, sporočilo, nonce; izhod: tajnopis z značko)
+D : K × C × N → M ∪ {⊥}      (vhod: ključ, tajnopis, nonce; izhod: čistopis ali ⊥ = napaka)</div>
+<p>⊥ pomeni, da je tajnopis neveljaven. Pri AEAD imata oba algoritma še vhod <b>pridruženi podatki</b> (AAD).</p>
+<p>Šifra (E, D) zagotavlja <b>overjeno šifriranje</b> (AE), če:</p>
+<ol><li>je <b>semantično varna zoper CPA</b> in</li><li>zagotavlja <b>celovitost tajnopisa</b>: napadalec ne more ustvariti novega veljavnega tajnopisa, ob spremembi pa D vrne ⊥.</li></ol>
+<p>Posledici: overjenost sporočil in <b>varnost zoper CCA</b>.</p>`,
+ tocke:["E: K × M × N → C","D: K × C × N → M ∪ {⊥}","CPA + celovitost tajnopisa","Posledica: varnost CCA, overjenost"]},
+
+{id:"p6-ci", p:6, tema:"Celovitost tajnopisa", vrsta:"razlaga",
+ q:"Ali AES-CBC in AES-CTR z naključnim IV zagotavljata overjeno šifriranje? Zakaj ne?",
+ a:`<p><b>Ne.</b> Njuna dešifrirna algoritma <b>vedno dešifrirata</b> in nikoli ne vrneta napake ⊥. Napadalec v eksperimentu celovitosti tajnopisa zmaga trivialno: pošlje poljuben niz, ki se dešifrira v neko (veljavno) sporočilo.</p>
+<p>Oba sta le varna zoper CPA (pasivni napadalec); zaradi gnetljivosti nista varna zoper aktivnega napadalca:</p>
+<ul><li>CTR: c ⊕ p → m ⊕ p;</li><li>CBC: IV' = IV ⊕ n ⊕ s spremeni prvi blok.</li></ul>`,
+ tocke:["Ne","Dešifriranje nikoli ne vrne ⊥","Trivialna zmaga v eksperimentu CI","Gnetljivost (CTR c ⊕ p, CBC sprememba IV)"]},
+
+{id:"p6-cca", p:6, tema:"CCA", vrsta:"definicija",
+ q:"Kaj je napad z izbranim tajnopisom (CCA)? Zakaj CTR z naključnim IV ni varen CCA? Kakšna je povezava z overjenim šifriranjem?",
+ a:`<p><b>Situacija:</b> napadalec ima ciljni tajnopis c in lahko uporabnika ukane, da zanj dešifrira druge tajnopise (ne c).</p>
+<p><b>Model:</b></p>
+<ul><li>poizvedbe CPA: za m_i dobi c_i = E(k, m_i);</li><li>poizvedbe CCA: za c_i ≠ c dobi D(k, c_i).</li></ul>
+<p><b>Cilj:</b> razbrati karkoli o čistopisu c. Varnost: Adv_CCA = |Pr[W₀] − Pr[W₁]| &lt; ε.</p>
+<p><b>CTR ni varen CCA:</b> napadalec tajnopis spremeni v c' = c ⊕ p (c' ≠ c), ga pošlje v dešifriranje, dobi m ⊕ p in iz tega izračuna m.</p>
+<div class="eq">Izrek: AE ⇒ varna CCA
+Adv_CCA[A, ζ] ≤ 2·q·Adv_CI[B₁, ζ] + Adv_CPA[B₂, ζ]</div>`,
+ tocke:["Napadalec dobi dešifriranja drugih tajnopisov","CTR: c ⊕ p v dešifriranje → m","AE ⇒ varnost CCA (izrek)"]},
+
+{id:"p6-3nac", p:6, tema:"Kombinacije šifre in MAC", vrsta:"primerjava",
+ q:"Naštej tri načine kombiniranja šifre in MAC za zagotavljanje tajnosti in celovitosti. Kateri je najboljši in kateri so ranljivi?",
+ a:`<p>Za šifriranje in overjanje vedno uporabimo <b>ločena ključa</b> k_E in k_I.</p>
+<ol><li><b>Šifriraj nato overi</b> (IPsec): c = E(k_E, m), t = S(k_I, c), pošljemo (c, t). <b>Vedno</b> zagotavlja AE, ne glede na izbiro varne šifre in MAC. <b>Priporočen.</b></li><li><b>Overi nato šifriraj</b> (SSL): t = S(k_I, m), c = E(k_E, m ‖ t). Načeloma varno, a lahko <b>dovzetno za CCA</b> (podložni orakelj); vsak primer je treba presojati posebej.</li><li><b>Šifriraj in overi</b> (SSH): c = E(k_E, m), t = S(k_I, m). <b>Problematično</b>, ne uporabljamo: MAC ni zasnovan za tajnost, deterministična značka lahko razkrije informacije o čistopisu.</li></ol>`,
+ tocke:["Šifriraj nato overi: vedno AE, priporočen","Overi nato šifriraj: lahko ranljiv (SSL, orakelj)","Šifriraj in overi: problematičen (SSH)","Ločena ključa"]},
+
+{id:"p6-std", p:6, tema:"Standardi AEAD", vrsta:"naštej",
+ q:"Naštej standardizirane konstrukcije overjenega šifriranja in na kratko opiši, kako delujejo.",
+ a:`<ul><li><b>GCM</b> (Galois/Counter Mode): šifrira z bločno šifro v števčnem načinu, nad tajnopisom pa izračuna Carter-Wegman MAC. Strojni ukazi CLMUL ga pohitrijo.</li><li><b>CCM</b> (Counter with CBC-MAC): CBC-MAC nad čistopisom, značko pripne in vse šifrira v števčnem načinu. Uporablja se v WPA2/WPA3 (802.11i).</li><li><b>EAX</b>: CTR, nad tajnopisom pa CMAC.</li><li><b>ChaCha20-Poly1305</b> (RFC 8439): tokovna šifra ChaCha20 + MAC Poly1305. Najbolj učinkovit, ko ni strojne podpore za AES.</li></ul>
+<p>Vsi uporabljajo nonce in ponujajo AEAD. TLS 1.3 dovoljuje le GCM, CCM in ChaCha20-Poly1305.</p>`,
+ tocke:["GCM = CTR + Carter-Wegman MAC","CCM = CBC-MAC + CTR","EAX = CTR + CMAC","ChaCha20-Poly1305"]},
+
+{id:"p6-aad", p:6, tema:"Pridruženi podatki", vrsta:"razlaga",
+ q:"Kaj so pridruženi podatki (AAD) pri overjenem šifriranju? Navedi primer uporabe.",
+ a:`<p>Overjeno šifriranje s pridruženimi podatki (AEAD) poleg šifriranih podatkov sprejme še <b>nešifrirane podatke</b>, ki so <b>vključeni v izračun značke</b>. Ne šifrirajo se, so pa overjeni: če se spremenijo, dešifriranje vrne napako.</p>
+<p><b>Primer:</b> v TLS 1.3 je <b>glava zapisa</b> (tip, različica, dolžina) pridruženi podatek, ki mora ostati berljiv, a ne sme biti spremenjen. Pri šifriranih beležkah bi z AAD = naslov beležke tajnopis vezali na naslov.</p>`,
+ tocke:["Niso šifrirani, so overjeni (v znački)","Sprememba → napaka pri dešifriranju","Primer: glava zapisa TLS 1.3"]},
+
+{id:"p6-meje", p:6, tema:"Omejitve AE", vrsta:"razlaga",
+ q:"Kaj overjeno šifriranje zagotavlja in pred čim ne varuje?",
+ a:`<p><b>Zagotavlja:</b></p>
+<ul><li>tajnost zoper aktivnega napadalca, ki lahko dešifrira nekatere tajnopise (varnost CCA);</li><li><b>overjenost sporočil</b>: če se tajnopis uspešno dešifrira, ga je ustvaril nekdo, ki pozna ključ (Ana, ne Nandi).</li></ul>
+<p><b>Ne varuje pred:</b></p>
+<ul><li><b>ponovitvenimi napadi</b> (replay): sporočilo je lahko kopija prejšnjega;</li><li><b>napadi po stranskih kanalih</b>, npr. merjenjem časa.</li></ul>`,
+ tocke:["Varnost CCA, overjenost sporočil","Ne varuje pred ponovitvijo","Ne varuje pred stranskimi kanali"]},
+
+{id:"p6-orakelj", p:6, tema:"Podložni orakelj", vrsta:"napad",
+ q:"Opiši napad s podložnim orakljem na SSL 3.0. Zakaj je napad mogoč in kako ga preprečimo?",
+ a:`<p>SSL 3.0 je uporabljal AES-CBC + HMAC s pristopom <b>overi nato šifriraj</b>. Značka ščiti le sporočilo, <b>ne pa podloge</b>. Strežnik pri dešifriranju najprej preveri podlogo, nato značko, in vrne <b>različni napaki</b> (bad pad / bad tag), zato deluje kot <b>orakelj</b>.</p>
+<p><b>Napad</b> (zadnji bajt bloka m[1]):</p>
+<ol><li>odstranimo bloke za c[1];</li><li>ugibamo g in nastavimo c[0][15] ← c[0][15] ⊕ g ⊕ 0x01;</li><li>pošljemo (IV, c[0]', c[1]).</li></ol>
+<p>Napaka značke pomeni veljavno podlogo 0x01, torej je g = m[1][15]. Nadaljujemo s podlogo 0x02 0x02 in tako dešifriramo cel zapis (CCA).</p>
+<p><b>Popravek</b> »vedno vrni napako značke« ne zadošča, ker se napaka podloge vrne hitreje (merjenje časa). Pravi popravek je, da vedno preverimo značko in vrnemo le eno napako, oziroma uporabimo <b>šifriraj nato overi</b>, kjer značko preverimo pred dešifriranjem. CTR podloge nima, zato tega napada ne omogoča.</p>`,
+ tocke:["SSL 3.0: CBC + HMAC, overi nato šifriraj","Značka ne ščiti podloge; dve različni napaki","Spreminjanje c[i−1] ⊕ g ⊕ 0x01","Popravek: ena napaka, vedno preveri značko / šifriraj nato overi"]},
+
+{id:"p6-tls", p:6, tema:"TLS 1.3", vrsta:"razlaga",
+ q:"Kako protokol zapisov v TLS 1.3 šifrira zapise in kako implicitno prepreči ponovitveni napad?",
+ a:`<p>TLS 1.3 uporablja <b>le overjeno šifriranje</b> (GCM, CCM, ChaCha20-Poly1305). Iz master-secret se izpeljeta dva enosmerna ključa, k_b→s in k_s→b. Zapis i se šifrira kot c_i ← E(k, m_i, ad_i, n_i), kjer je ad_i glava zapisa (pridruženi podatki).</p>
+<p><b>Nonce se ne pošilja.</b> Vsaka stran ga izračuna sama: 64-bitni števec zapisov (write/read_sequence_number) podloži z ničlami na 96 bitov in ga z XOR združi z client/server_write_iv.</p>
+<p><b>Ponovitev:</b> pri ponovljenem zapisu je prejemnikov števec že večji, zato izpelje napačen nonce in preverjanje značke odpove (alarm bad_record_mac). Zahteva transport, ki ohranja vrstni red (TCP); za UDP se uporablja DTLS.</p>`,
+ tocke:["Samo AE, glava = AAD","Nonce = števec ⊕ write_iv, se ne pošilja","Ponovitev → napačen nonce → napaka značke","Potrebuje TCP (DTLS za UDP)"]},
+
+{id:"p6-kdf", p:6, tema:"Izpeljava ključa", vrsta:"razlaga",
+ q:"Kaj je funkcija izpeljave ključa (KDF) in zakaj jo potrebujemo? Kateri trije primeri izvornega ključa obstajajo?",
+ a:`<p>Pogosto imamo le en <b>izvorni ključ</b> (iz strojnega generatorja, protokola za dogovor o ključu ali gesla), za sejo pa potrebujemo <b>več ključev</b>: enosmerna k_Ana→Bor in k_Bor→Ana ter ločene ključe za šifriranje in MAC. KDF iz izvornega ključa ustvari več ključev.</p>
+<ol><li><b>Enakomerno porazdeljen nad celim K</b>: KDF(k, ctx, L) = F(k, ctx‖0) ‖ … ‖ F(k, ctx‖L−1), kjer je F varna PRF, ctx pa enolično označi aplikacijo.</li><li><b>Enakomeren le v podprostoru K</b> (dogovor o ključu, pristranski generator): <b>HKDF</b>, izvleči nato razširi.</li><li><b>Geslo</b>: PBKDF2, Argon2 ali Scrypt.</li></ol>`,
+ tocke:["En izvorni ključ → več ključev","Enakomeren: F(k, ctx‖i)","Neenakomeren: HKDF","Geslo: PBKDF2 / Argon2 / Scrypt"]},
+
+{id:"p6-hkdf", p:6, tema:"HKDF", vrsta:"razlaga",
+ q:"Opiši paradigmo izvleči nato razširi in standard HKDF.",
+ a:`<ol><li><b>Izvleči</b>: iz izvornega ključa k z naključno, javno in fiksno <b>soljo</b> izvlečemo enakomerno porazdeljen psevdonaključni ključ k_PR.</li><li><b>Razširi</b>: k_PR razširimo s PRF kot pri enakomernem ključu.</li></ol>
+<div class="eq">HKDF (RFC 5869):
+k_PR ← HMAC(sol, k)
+T₁ = HMAC(k_PR, ctx ‖ 0x01)
+T₂ = HMAC(k_PR, T₁ ‖ ctx ‖ 0x02)
+T₃ = HMAC(k_PR, T₂ ‖ ctx ‖ 0x03) …   → izhod T₁ ‖ T₂ ‖ …</div>
+<p>Primeren je za neenakomerno porazdeljen izvorni ključ, <b>ne pa za gesla</b>.</p>`,
+ tocke:["Izvleči (s soljo) → k_PR","Razširi s PRF","Formule HKDF s HMAC","Ni za gesla"]},
+
+{id:"p6-geslo", p:6, tema:"Ključ iz gesla", vrsta:"razlaga",
+ q:"Zakaj za izpeljavo ključa iz gesla ne uporabimo HKDF? Kaj moramo dodati in katere standarde uporabimo?",
+ a:`<p>Gesla imajo <b>nizko entropijo</b> (običajno okoli 20 bitov), zato bi bili ključi iz HKDF ranljivi na <b>napad s slovarjem</b>.</p>
+<ul><li><b>Sol</b> (naključna, javna): enaka gesla z različnimi solmi dajo različne ključe, kar prepreči učinkovito predračunavanje (mavrične tabele).</li><li><b>Upočasnitev</b> zgoščevalne funkcije oziroma PRF z veliko iteracijami (npr. 1.000.000), da je vsak poskus napada drag.</li></ul>
+<p><b>Standardi:</b> PKCS#5 (RFC 2898):</p>
+<ul><li>PBKDF1: H(geslo ‖ sol), c iteracij;</li><li><b>PBKDF2</b>: podobno, a s PRF (HMAC).</li></ul>
+<p>Alternativi sta <b>Argon2</b> (RFC 9106) in <b>Scrypt</b> (RFC 7914).</p>`,
+ tocke:["Nizka entropija → napad s slovarjem","Sol prepreči predračunavanje","Iteracije upočasnijo","PBKDF2 (Argon2, Scrypt)"]},
+
+{id:"p6-code-gcm", p:6, tema:"Prepoznaj kodo", vrsta:"koda",
+ q:"Katera šifra je uporabljena? Kaj je v kodi narobe in kakšne so posledice?",
+ code:`NONCE = b"\\x00" * 12
+
+def shrani(kljuc, besedilo):
+    return AESGCM(kljuc).encrypt(NONCE, besedilo, None)`,
+ a:`<p>Uporabljen je <b>AES-GCM</b> (overjeno šifriranje: CTR + Carter-Wegman MAC).</p>
+<p><b>Napaka:</b> nonce je <b>konstanten</b>, zato se pri istem ključu ponovi pri vsakem šifriranju.</p>
+<p><b>Posledice:</b></p>
+<ul><li>enaka podloga (CTR), zato <b>dvojna podloga</b> c₁ ⊕ c₂ = m₁ ⊕ m₂;</li><li>šifriranje je deterministično, zato ni varno zoper CPA;</li><li>ponovljen nonce pri GCM ogrozi tudi overitveno značko (Carter-Wegman MAC je varen le z enkratnimi vrednostmi).</li></ul>
+<p><b>Popravek:</b> za vsako šifriranje nov naključen nonce (os.urandom(12)), ki ga shranimo skupaj s tajnopisom.</p>`,
+ tocke:["AES-GCM","Konstanten (ponovljen) nonce","Dvojna podloga / ni CPA / ogrožena značka","Popravek: nov naključen nonce vsakič"]},
+
+{id:"p6-code-etm", p:6, tema:"Prepoznaj kodo", vrsta:"koda",
+ q:"Kateri pristop kombiniranja šifre in MAC je uporabljen? Ali zagotavlja overjeno šifriranje? Kako mora potekati dešifriranje?",
+ code:`def E(kE, kI, m):
+    iv, c = aes_cbc_encrypt(kE, m)
+    t = hmac_sha256(kI, iv + c)
+    return iv + c + t`,
+ a:`<p>Gre za <b>šifriraj nato overi</b> (encrypt-then-MAC): najprej AES-CBC, nato HMAC nad IV in tajnopisom, z ločenima ključema k_E in k_I. Tako deluje npr. Fernet.</p>
+<p><b>Zagotavlja overjeno šifriranje</b> (CPA + celovitost tajnopisa), zato je varen zoper CCA.</p>
+<p><b>Dešifriranje:</b> razdeli na iv, c in t; <b>najprej</b> v konstantnem času preveri HMAC(k_I, iv ‖ c). Če ni veljaven, takoj vrni napako ⊥ in ne dešifriraj. Šele nato dešifriraj CBC in odstrani podlogo. Ker se neveljaven tajnopis zavrže pred obdelavo podloge, napad s podložnim orakljem ni mogoč.</p>`,
+ tocke:["Šifriraj nato overi","Zagotavlja AE (varen CCA)","Najprej preveri značko, nato dešifriraj","Ni podložnega oraklja"]},
+
+{id:"p6-code-pw", p:6, tema:"Prepoznaj kodo", vrsta:"koda",
+ q:"Kaj je narobe s spodnjo izpeljavo ključa iz gesla? Kako jo popraviti?",
+ code:`def kljuc_iz_gesla(geslo):
+    return sha256(geslo.encode())[:16]`,
+ a:`<ul><li><b>Ni soli</b>: enaka gesla dajo enake ključe, zato so mogoče predračunane (mavrične) tabele.</li><li><b>Ni upočasnitve</b>: ena zgostitev je hitra, zato je napad s slovarjem zelo poceni (gesla imajo ~20 bitov entropije).</li></ul>
+<p><b>Popravek:</b> PBKDF2-HMAC-SHA256 z naključno 16-bajtno soljo (shranjeno poleg podatkov) in velikim številom iteracij (npr. 1.000.000), ali Argon2/Scrypt.</p>`,
+ tocke:["Ni soli → predračunavanje","Ni iteracij → hiter napad s slovarjem","PBKDF2 + sol + iteracije"]},
+
+/* ---------- pregledna ---------- */
+{id:"p4-lestvica", p:4, tema:"Pregled varnosti", vrsta:"primerjava",
+ q:"Razvrsti in razloži pojme: popolna tajnost, enkratna semantična varnost, varnost CPA, overjeno šifriranje (CCA). Za vsakega navedi primer šifre.",
+ a:`<ul><li><b>Popolna tajnost</b>: tudi neomejen napadalec ne izve ničesar; zahteva |K| ≥ |M|. Primer: <b>OTP</b>.</li><li><b>Enkratna semantična varnost</b>: učinkovit napadalec, en tajnopis na ključ. Primera: <b>tokovna šifra z varnim PRG</b>, DETCTR.</li><li><b>Varnost CPA</b> (večkratna SS): več sporočil z istim ključem, a le pasivni napadalec. Primera: <b>AES-CBC in AES-CTR z naključnim IV</b>.</li><li><b>Overjeno šifriranje</b> = CPA + celovitost tajnopisa, kar pomeni varnost CCA (aktivni napadalec). Primeri: <b>AES-GCM</b>, CCM, EAX, ChaCha20-Poly1305, šifriraj nato overi.</li></ul>
+<p><b>Ni varna niti enkratno:</b> ECB (pri več kot 1 bloku).</p>`,
+ tocke:["Popolna tajnost – OTP","1x SS – tokovna šifra","CPA – CBC/CTR z naključnim IV (pasivni)","AE/CCA – GCM … (aktivni)"]}
+];
+
+/* ======================= LOGIKA ======================= */
+const $ = s => document.querySelector(s);
+const KEY = "kvizK1-ocene";
+function loadHist(){ try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(e){ return {}; } }
+function saveHist(h){ try { localStorage.setItem(KEY, JSON.stringify(h)); } catch(e){} }
+let hist = loadHist();
+
+const state = { sel:new Set([1,2,3,4,5,6]), order:"pred", onlyWrong:false, list:[], i:0, revealed:false, grades:{}, drafts:{} };
+
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+const GLAB = {znal:"znal", delno:"delno", ne:"nisem znal"};
+
+function renderLecs(){
+  const box = $("#lecs"); box.innerHTML = "";
+  for(const p of [1,2,3,4,5,6]){
+    const n = Q.filter(q=>q.p===p).length;
+    const lab = document.createElement("label"); lab.className="lec"; lab.htmlFor="lec-"+p;
+    lab.innerHTML = `<input type="checkbox" id="lec-${p}" ${state.sel.has(p)?"checked":""}> P${p} ${PRED[p]} <span class="n">${n}</span>`;
+    lab.querySelector("input").addEventListener("change", e => { e.target.checked ? state.sel.add(p) : state.sel.delete(p); build(); });
+    box.appendChild(lab);
+  }
+}
+
+function build(list){
+  let l = list || Q.filter(q => state.sel.has(q.p));
+  if(!list && state.onlyWrong) l = l.filter(q => hist[q.id] !== "znal");
+  l = l.slice();
+  if(state.order === "nak") shuffle(l); else l.sort((a,b)=>a.p-b.p);
+  state.list = l; state.i = 0; state.revealed = false; state.grades = {};
+  render();
+}
+
+function render(){
+  const card = $("#qcard");
+  const L = state.list;
+  if(!L.length){
+    card.innerHTML = `<p class="label">Ni vprašanj</p><p>Za izbrane nastavitve ni nobenega vprašanja. Izberi vsaj eno predavanje ali izklopi »samo tista, ki jih še nisem znal«.</p>`;
+    return;
+  }
+  if(state.i >= L.length){ renderSummary(); return; }
+  const q = L[state.i];
+  const done = Object.keys(state.grades).length;
+  const h = hist[q.id];
+  card.innerHTML = `
+    <div class="topbar"><span>Vprašanje ${state.i+1} / ${L.length}</span><span class="spacer"></span><span>ocenjenih: ${done}</span></div>
+    <div class="progress"><div style="width:${(state.i)/L.length*100}%"></div></div>
+    <div class="chips"><span class="chip">P${q.p} · ${q.tema}</span><span class="chip kind">${q.vrsta}</span>${h?`<span class="chip h-${h}">zadnjič: ${GLAB[h]}</span>`:""}</div>
+    <p class="qtext">${q.q}</p>
+    ${q.code?`<pre class="code">${esc(q.code)}</pre>`:""}
+    <label class="label" for="odgovor">Tvoj odgovor</label>
+    <textarea id="odgovor" placeholder="Napiši odgovor s svojimi besedami …"></textarea>
+    <div class="row" style="margin-top:.8rem">
+      <button class="btn" id="prev" ${state.i===0?"disabled":""}>Prejšnje</button>
+      <button class="btn" id="skip">Preskoči</button>
+      <span class="spacer"></span>
+      ${state.revealed?"":`<button class="btn primary" id="reveal">Pokaži odgovor</button>`}
+    </div>
+    ${state.revealed?`
+    <div class="answer">
+      <h3>Vzorčni odgovor</h3>
+      <div class="body">${q.a}</div>
+      <div class="keys"><p class="label" style="margin:0">Ključne točke – označi, katere si omenil</p>
+        <ul>${q.tocke.map((t,k)=>`<li><input type="checkbox" id="kt-${k}"><label for="kt-${k}">${t}</label></li>`).join("")}</ul>
+      </div>
+      <div class="grade"><p>Kako dobro si znal?</p>
+        <div class="row">
+          <button class="btn ok" data-g="znal">Znal sem</button>
+          <button class="btn mid" data-g="delno">Delno</button>
+          <button class="btn bad" data-g="ne">Nisem znal</button>
+        </div>
+      </div>
+    </div>`:""}`;
+  const ta = $("#odgovor");
+  ta.value = state.drafts[q.id] || "";
+  ta.addEventListener("input", () => { state.drafts[q.id] = ta.value; });
+  $("#prev").onclick = () => { state.i--; state.revealed = false; render(); };
+  $("#skip").onclick = () => { state.i++; state.revealed = false; render(); };
+  const rv = $("#reveal");
+  if(rv) rv.onclick = () => { state.revealed = true; render(); };
+  card.querySelectorAll("[data-g]").forEach(b => b.onclick = () => {
+    const g = b.dataset.g;
+    state.grades[q.id] = g; hist[q.id] = g; saveHist(hist);
+    state.i++; state.revealed = false; render();
+    card.scrollIntoView({block:"start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+  });
+}
+
+function renderSummary(){
+  const card = $("#qcard");
+  const g = Object.values(state.grades);
+  const c = k => g.filter(x=>x===k).length;
+  const weak = state.list.filter(q => state.grades[q.id] && state.grades[q.id] !== "znal");
+  card.innerHTML = `
+    <p class="label">Konec kroga</p>
+    <h2 style="font:700 1.5rem/1.2 var(--f-display);margin:0 0 .4rem">Ocenil si ${g.length} od ${state.list.length} vprašanj</h2>
+    <div class="stats">
+      <div class="stat ok"><b>${c("znal")}</b><span>znal</span></div>
+      <div class="stat mid"><b>${c("delno")}</b><span>delno</span></div>
+      <div class="stat bad"><b>${c("ne")}</b><span>nisem znal</span></div>
+    </div>
+    ${weak.length?`<p class="label">Za ponovitev</p><ol class="review">${weak.map(q=>`<li>P${q.p} · ${q.tema}: ${q.q}</li>`).join("")}</ol>`:`<p>Vsa ocenjena vprašanja si znal.</p>`}
+    <div class="row" style="margin-top:1rem">
+      ${weak.length?`<button class="btn primary" id="again-weak">Ponovi ${weak.length} vprašanj</button>`:""}
+      <button class="btn" id="again-all">Začni znova</button>
+    </div>`;
+  const aw = $("#again-weak"); if(aw) aw.onclick = () => build(weak);
+  $("#again-all").onclick = () => build();
+}
+
+$("#order-sel").addEventListener("change", e => { state.order = e.target.value; build(); });
+$("#only-wrong").addEventListener("change", e => { state.onlyWrong = e.target.checked; build(); });
+$("#restart").addEventListener("click", () => build());
+renderLecs();
+build();
+</script>

@@ -1,0 +1,484 @@
+==========================================================================================
+  VARNOST PODATKOV - PREGLED ŠIFER, ZGOŠČEVALNIH FUNKCIJ IN OSTALIH GRADNIKOV
+  (vir: prosojnice predavanj 1-6; oznaka [P1]..[P6] pove, iz katerih prosojnic je podatek)
+==========================================================================================
+
+Pri vsakem gradniku je zapisano:
+  TIP          - kaj gradnik je (bločna šifra, tokovna šifra, zgoščevalna funkcija ...)
+  VARNOST      - kakšno varnost zagotavlja (popolna tajnost, 1x semantično varna, CPA, AE ...)
+  VARNA PROTI  - napadi, ki jim je odporna (ob pravilni uporabi)
+  NI VARNA     - napadi, ki uspejo, oz. česa NE zagotavlja
+  POGOJI       - kaj mora veljati, da je varna
+
+
+------------------------------------------------------------------------------------------
+ SLOVAR NAPADOV IN POJMOV
+------------------------------------------------------------------------------------------
+Pasivni napadalec ....... le prisluškuje (bere tajnopise).
+Aktivni napadalec ....... tajnopise tudi spreminja, vstavlja, briše, ponavlja (Nandi).
+Napad zgolj s tajnopisom  napadalec vidi le tajnopis(e) (ciphertext-only).
+Surova sila ............. preizkus vseh ključev (brute force).
+Frekvenčna analiza ...... primerjava pogostosti znakov tajnopisa s pogostostjo v jeziku (chi^2).
+Napad z znanim čistopisom napadalec pozna del čistopisa (npr. glavo protokola).
+CPA ..................... napad z izbranim čistopisom: napadalec dobi E(k,m) za poljubne m;
+                          varnost CPA = večkratna semantična varnost (isti ključ za več sporočil).
+CCA ..................... napad z izbranim tajnopisom: napadalec dobi tudi D(k,c) za c != cilj.
+Gnetljivost ............. sprememba tajnopisa predvidljivo spremeni čistopis (c xor p -> m xor p).
+Dvojna podloga .......... ista podloga/ključ za 2 sporočili: c1 xor c2 = m1 xor m2.
+Napad z izbranim sporočilom (MAC)  napadalec dobi značke za poljubna sporočila;
+                          cilj je STVARNI PONAREDEK = nov veljaven par (m, t).
+Napad s podaljšanjem .... iz značke/zgostitve za m izračunamo veljavno za m || p (length extension).
+Iskanje trkov ........... po paradoksu rojstnega dne trk najdemo po ~2^(n/2) poskusih.
+Napad z merjenjem časa .. stranski kanal; npr. primerjava značk z == (napaka implementacije).
+Podložni orakelj ........ strežnik razkrije, ali je podloga (CBC) veljavna -> dešifriranje (CCA).
+Ponovitveni napad ....... napadalec ponovno pošlje star veljaven tajnopis/značko (replay).
+Napad s slovarjem ....... preizkus pogostih gesel; predračunavanje = mavrične tabele.
+
+Stopnje varnosti šifer (od najmočnejše):
+  popolna tajnost  >  semantična varnost  ;   1x (enkratna) SS  <  CPA (večkratna SS)  <  AE (=> CCA)
+  - Popolna tajnost: tudi neomejen napadalec iz CT ne izve ničesar (zahteva |K| >= |M|).
+  - 1x semantično varna: varna, če se en ključ uporabi za ENO sporočilo.
+  - Semantično varna zoper CPA: varna tudi pri več sporočilih z istim ključem -> le PASIVNI napadalec.
+  - Overjeno šifriranje (AE) = CPA + celovitost tajnopisa -> varna zoper CCA -> tudi AKTIVNI napadalec.
+
+
+------------------------------------------------------------------------------------------
+ HITRI PREGLED (tabela)
+------------------------------------------------------------------------------------------
+Ime                    | Tip                          | Varnost
+-----------------------+------------------------------+-------------------------------------------
+Zamična (Cezar,ROT-13) | zgodovinska zamenjalna šifra | NI varna (|K| = 26)
+Zamenjalna šifra       | zgodovinska zamenjalna šifra | NI varna (frekvenčna analiza)
+Vigenerjeva šifra      | zgodovinska polialfabetna š. | NI varna (napad po stolpcih)
+Rotorji                | zgodovinski šifrirni stroj   | NI varna (|K| = 26)
+Enigma                 | zgodovinski šifrirni stroj   | NI varna (zlomljena 1932/WW2)
+OTP (enkratna podloga) | tokovna (XOR) šifra          | POPOLNO TAJNA (ključ 1x, |K| >= |M|)
+LCG                    | psevdonaključni generator    | NI varen PRG (predvidljiv)
+G_CTR (PRG iz PRF)     | psevdonaključni generator    | varen PRG (če je F varna PRF)
+Tokovna šifra (splošno)| tokovna šifra                | 1x SEMANTIČNO VARNA (če je PRG varen)
+ChaCha20, Salsa20,     | tokovna šifra                | varna (priporočena)
+  Sosemanuk            |                              |
+RC4, CSS, A5/1, A5/2   | tokovna šifra                | ZASTARELA, ni več priporočljiva
+AES                    | bločna šifra (PRP)           | (domnevno) varna PRP
+3DES                   | bločna šifra (PRP)           | varna PRP, a majhen blok (64 b)
+SHACAL-2               | bločna šifra (PRP)           | jedro SHA-256 (Davies-Meyer)
+ECB                    | način delovanja              | NI semantično varna (> 1 blok)
+DETCTR                 | način delovanja              | 1x SEMANTIČNO VARNA
+CBC z naključnim IV    | način delovanja              | SEMANTIČNO VARNA ZOPER CPA
+CTR z naključnim IV    | način delovanja              | SEMANTIČNO VARNA ZOPER CPA
+CRC                    | kontrolna vsota (brez ključa)| NI MAC
+MAC iz PRF             | MAC                          | varen MAC, če je |Y| velik (npr. 2^80)
+Osnovni (raw) CBC-MAC  | MAC                          | NI varen (napad s podaljšanjem)
+ECBC-MAC               | MAC / PRF                    | varen MAC (q << |X|^1/2)
+CMAC                   | MAC                          | varen MAC
+H(k || m)              | MAC iz zgoščevanja (naiven)  | NI varen (napad s podaljšanjem)
+HMAC (npr. HMAC-SHA256)| MAC iz zgoščevanja           | varen MAC (domnevno varna PRF)
+S(k, H(m))             | MAC za dolga sporočila       | varen, če je H odporna na trke
+Enkratni MAC (polinom) | MAC                          | 1x varen (tudi neomejen napadalec)
+Carter-Wegman MAC      | MAC                          | večkratno varen MAC
+Poly1305               | (enkratni) MAC               | varen v ChaCha20-Poly1305
+MD2, MD4, MD5          | zgoščevalna funkcija         | NI odporna na trke (znani trki)
+SHA-1                  | zgoščevalna funkcija         | NI odporna na trke (SHAttered)
+SHA-2 (224..512)       | zgoščevalna funkcija         | ODPORNA NA TRKE
+SHA-3                  | zgoščevalna funkcija         | ODPORNA NA TRKE
+BLAKE2, BLAKE3         | zgoščevalna funkcija         | ODPORNA NA TRKE
+Whirlpool              | zgoščevalna funkcija         | ODPORNA NA TRKE
+Merkle-Damgård         | konstrukcija zgošč. funkcije | ohrani odpornost na trke kompresijske f.
+Davies-Meyer           | konstrukcija kompresijske f. | iz bločne šifre
+Šifriraj nato overi    | kombinacija šifra + MAC      | VEDNO overjeno šifriranje (AE)
+Overi nato šifriraj    | kombinacija šifra + MAC      | načeloma varno, lahko ranljivo (CCA)
+Šifriraj in overi      | kombinacija šifra + MAC      | PROBLEMATIČNO, ne uporabljamo
+GCM                    | overjena šifra (AEAD)        | AE -> varna zoper CCA
+CCM                    | overjena šifra (AEAD)        | AE -> varna zoper CCA
+EAX                    | overjena šifra (AEAD)        | AE -> varna zoper CCA
+ChaCha20-Poly1305      | overjena šifra (AEAD)        | AE -> varna zoper CCA
+Fernet (vaje)          | overjena šifra               | AE (šifriraj nato overi)
+SSL 3.0 (CBC + HMAC)   | protokol (overi nato šifriraj)| ranljiv: podložni orakelj
+TLS 1.3 (zapisi)       | protokol                     | samo AE, ščiti tudi pred ponovitvijo
+WEP (802.11b)          | protokol (RC4)               | NI varen (dvojna podloga, sorodni ključi)
+MS-PPTP (zgodnji)      | protokol (RC4)               | NI varen (dvojna podloga)
+KDF iz PRF             | izpeljava ključa             | varna za enakomerno porazdeljen ključ
+HKDF                   | izpeljava ključa             | varna za neenakomeren ključ, NE za gesla
+PBKDF1, PBKDF2         | izpeljava ključa iz gesla    | primerna za gesla (sol + iteracije)
+Argon2, Scrypt         | izpeljava ključa iz gesla    | primerna za gesla (alternativi PBKDF2)
+
+
+==========================================================================================
+ 1. ZGODOVINSKE ŠIFRE  [P1]
+==========================================================================================
+Vse so zlomljene in niso varne za uporabo. Simetrična šifra: E: K x M -> C, D: K x C -> M,
+D(k, E(k, m)) = m. Kerckhoffsovo načelo: varnost temelji le na tajnosti ključa.
+
+ZAMIČNA ŠIFRA (Cezarjeva k = Č, ROT-13 k = M)
+  TIP:          zgodovinska (monoalfabetna) šifra; c[i] = m[i] + k mod 26
+  VARNOST:      NI varna; ni popolno tajna
+  VARNA PROTI:  -
+  NI VARNA:     surova sila (|K| = |Σ| = 26), napad zgolj s tajnopisom, frekvenčna analiza (chi^2)
+  POGOJI:       -
+
+ZAMENJALNA ŠIFRA
+  TIP:          zgodovinska (monoalfabetna) šifra; ključ = permutacija abecede
+  VARNOST:      NI varna
+  VARNA PROTI:  surovi sili (|K| = 26! ≈ 2^88; pri 10^18 ukazov/s ≈ 12,7 leta)
+  NI VARNA:     frekvenčna analiza (znak se vedno zamenja z istim -> ohrani frekvence)
+  POGOJI:       nauk: velik |K| je potreben, NI pa zadosten pogoj
+
+VIGENERJEVA ŠIFRA
+  TIP:          zgodovinska polialfabetna šifra; zamična šifra s q ključi, ključ se ponavlja
+  VARNOST:      NI varna (100 let je veljala za nezlomljivo)
+  VARNA PROTI:  surovi sili (q = 27: |K| = 26^27 ≈ 2^128, 5*10^12 let),
+                navadni frekvenčni analizi (ista črka se šifrira različno)
+  NI VARNA:     avtomatiziran napad: tajnopis razdelimo na q podnizov, vsak je zamična šifra
+                -> chi^2; znan q: q*|Σ| poskusov, neznan q: ~q_max^2 * |Σ|
+  POGOJI:       -
+
+ROTORJI
+  TIP:          zgodovinski šifrirni stroj; zamenjalna šifra, ki po vsakem znaku zavrti permutacijo
+  VARNOST:      NI varna
+  NI VARNA:     surova sila (efektivni ključ = začetna pozicija, |K| = 26); frekvenčna analiza,
+                če je tajnopis dolg (je kot Vigenere z zamenjalnimi šiframi)
+
+ENIGMA
+  TIP:          zgodovinski šifrirni stroj (priklopna plošča, 3 rotorji, reflektor); E = D
+  VARNOST:      NI varna
+  VARNA PROTI:  surovi sili (≈ 2,79*10^24 ≈ 2^82 nastavitev)
+  NI VARNA:     kriptoanaliza zaradi reflektorja: znak se nikoli ne šifrira sam vase,
+                zamenjave so vzajemne (a -> c, potem c -> a); zlomljena 1932 (Rejewski,
+                Różycki, Zygalski), med vojno Bombe (Turing, Welchman)
+  POGOJI:       krši Kerckhoffsovo načelo (tajni algoritem/diski)
+
+
+==========================================================================================
+ 2. ENKRATNA PODLOGA  [P2, P3]
+==========================================================================================
+
+OTP (ONE-TIME PAD, enkratna podloga)
+  TIP:          tokovna šifra (XOR z ključem); M = C = K = {0,1}^n; E(k,m) = k xor m
+  VARNOST:      POPOLNO TAJNA (Shannon); s tem tudi semantično varna
+  VARNA PROTI:  napadu zgolj s tajnopisom - tudi napadalcu z NEOMEJENO računsko močjo
+  NI VARNA:     dvojni podlogi (isti ključ 2x: c1 xor c2 = m1 xor m2);
+                gnetljivosti / aktivnemu napadalcu (NE zagotavlja celovitosti);
+                ob odzivih prejemnika lahko gnetljivost razkrije tudi čistopis
+  POGOJI:       ključ pravi naključen, |K| >= |M| (Shannonov izrek), uporabljen SAMO 1x
+                -> nepraktično (dolgi ključi)
+
+
+==========================================================================================
+ 3. PSEVDONAKLJUČNI GENERATORJI IN TOKOVNE ŠIFRE  [P3, P4]
+==========================================================================================
+Varen PRG: noben učinkovit statistični test nima nezanemarljive prednosti
+  Adv_PRG[A,G] = |Pr[A(G(k))=1] - Pr[A(r)=1]|.  Minimalna lastnost: NEPREDVIDLJIVOST.
+
+LCG (generator linearnih kongruenc), npr. java.util.Random (48-bitni LCG), C rand()
+  TIP:          psevdonaključni generator; X_{n+1} = (a*X_n + c) mod m
+  VARNOST:      NI varen PRG; neprimeren za kriptografijo
+  VARNA PROTI:  -
+  NI VARNA:     napad z znanim čistopisom (iz nekaj izhodov predvidimo vse naslednje, tudi
+                brez parametrov); razlikovalcem (korelirana zaporedja, sodost se izmenjuje)
+  POGOJI:       v Javi za kriptografijo uporabi SecureRandom
+
+G_CTR (PRG iz psevdonaključne funkcije): G(k) = F(k,0) || F(k,1) || ... || F(k,t-1)
+  TIP:          psevdonaključni generator
+  VARNOST:      VAREN PRG, če je F varna PRF; vzporedljiv
+
+TOKOVNA ŠIFRA (splošno): E(k,m) = G(k) xor m
+  TIP:          tokovna šifra (OTP s psevdonaključno podlogo; seme = ključ)
+  VARNOST:      1x SEMANTIČNO VARNA, če je G varen PRG; NI popolno tajna (|K| < |M|)
+  VARNA PROTI:  učinkovitemu pasivnemu napadalcu, ki vidi en tajnopis
+  NI VARNA:     dvojni podlogi (isti ključ za 2 sporočili), gnetljivosti (ni celovitosti),
+                napadu z znanim čistopisom, če je G predvidljiv
+  POGOJI:       G varen in nepredvidljiv; ključ (oz. par ključ+nonce) se ne ponovi
+
+CHACHA20, SALSA20, SOSEMANUK
+  TIP:          tokovne šifre
+  VARNOST:      sodobne, priporočene (zaupanje temelji na zasnovi in kriptoanalizi)
+  NI VARNA:     same po sebi ne zagotavljajo celovitosti (gnetljivost) -> ChaCha20 se uporablja
+                v overjeni šifri ChaCha20-Poly1305
+
+RC4, CSS, A5/1, A5/2
+  TIP:          tokovne šifre
+  VARNOST:      ZASTARELE, ne več priporočljive
+  NI VARNA:     RC4 ne deluje dobro pri sorodnih ključih -> razkritje ključa (WEP, ~40.000
+                okvirjev); dvojna podloga pri napačni uporabi (MS-PPTP, WEP)
+
+
+==========================================================================================
+ 4. BLOČNE ŠIFRE IN NAČINI DELOVANJA  [P4]
+==========================================================================================
+Bločna šifra = psevdonaključna permutacija (PRP) E: K x X -> X z inverzom D.
+Varna PRP: računsko nerazločljiva od naključne permutacije. Sama šifrira le EN blok.
+
+AES (Advanced Encryption Standard)
+  TIP:          bločna šifra (PRP); blok n = 128 b, ključ k = 128 / 192 / 256 b
+  VARNOST:      (domnevno) VARNA PRP / PRF; varnost šifriranja je odvisna od NAČINA delovanja
+  VARNA PROTI:  surovi sili (>= 2^128 ključev), razločevanju od naključne permutacije
+  NI VARNA:     -; (AES-ECB ni varen, glej ECB)
+  POGOJI:       pri CBC po 2^48 blokih (q*L < 2^48) zamenjaj ključ; pri ECBC-MAC po 2^48 sporočilih
+
+3DES (Triple Data Encryption Standard)
+  TIP:          bločna šifra (PRP); blok n = 64 b, ključ k = 168 b
+  VARNOST:      varna PRP
+  POGOJI:       zaradi majhnega bloka (|X| = 2^64) so meje načinov (2*q^2*L^2 << |X|) hitro
+                dosežene -> ključ je treba menjati veliko pogosteje kot pri AES
+
+SHACAL-2
+  TIP:          bločna šifra (PRP)
+  VARNOST:      uporabljena kot kompresijska funkcija (Davies-Meyer) v SHA-256
+
+ECB (elektronska kodirna knjiga): c[i] = E(k, m[i])
+  TIP:          način delovanja bločne šifre (determinističen)
+  VARNOST:      NI semantično varna, če je sporočilo daljše od 1 bloka (Adv = 1)
+  NI VARNA:     m[0] = m[1] => c[0] = c[1] (razkrije vzorce, npr. napad na šifrirane ocene);
+                ni CPA; ni celovitosti
+
+DETCTR (deterministični števčni način): c[i] = m[i] xor F(k, i)
+  TIP:          način delovanja (iz bločne šifre naredi tokovno šifro)
+  VARNOST:      1x SEMANTIČNO VARNA, če je F varna PRF
+  NI VARNA:     večkratni uporabi ključa (deterministična -> ni CPA), gnetljivosti
+  POGOJI:       en ključ = eno sporočilo
+
+CBC Z NAKLJUČNIM IV (veriženje tajnopisnih blokov): c[i] = E(k, m[i] xor c[i-1]), c[-1] = IV
+  TIP:          način delovanja (slučajnostno šifriranje); potrebuje PODLOGO (PKCS#7)
+  VARNOST:      SEMANTIČNO VARNA ZOPER CPA, če je E varna PRP
+                Adv_CPA <= 2*Adv_PRP + 2*q^2*L^2/|X|  -> AES: q*L < 2^48
+  VARNA PROTI:  pasivnemu napadalcu, tudi pri več sporočilih z istim ključem
+  NI VARNA:     aktivnemu napadalcu / CCA: gnetljivost (sprememba IV' = IV xor n xor s spremeni
+                prvi blok), PODLOŽNI ORAKELJ; NE zagotavlja celovitosti
+  POGOJI:       IV naključen IN nepredvidljiv, se pri istem ključu ne ponovi; šifriranje je
+                zaporedno (dešifriranje vzporedljivo); se opušča (TLS 1.3 ga ne podpira)
+
+CTR Z NAKLJUČNIM IV (števčni način): c[i] = m[i] xor F(k, IV + i)
+  TIP:          način delovanja (iz bločne šifre naredi tokovno šifro); BREZ podloge
+  VARNOST:      SEMANTIČNO VARNA ZOPER CPA, če je F varna PRF
+                Adv_CPA <= 2*Adv_PRF + 2*q^2*L/|X|  -> q*sqrt(L) < 2^48 (za namensko PRF)
+  VARNA PROTI:  pasivnemu napadalcu, tudi pri več sporočilih z istim ključem
+  NI VARNA:     aktivnemu napadalcu / CCA: GNETLJIVOST (c xor p -> m xor p, napad FMTP);
+                NE zagotavlja celovitosti
+  POGOJI:       IV se pri istem ključu ne sme ponoviti, IV ne smejo biti preblizu; potrebuje le
+                PRF; v celoti vzporedljiv; boljši od CBC
+  VARIANTA:     CTR z vrednostjo NONCE: IV = nonce || števec, pošlje se le nonce
+
+
+==========================================================================================
+ 5. OVERITVENE KODE SPOROČIL (MAC)  [P5]
+==========================================================================================
+MAC I = (S, V): t = S(k, m), V(k, m, t) in {0,1}. Zagotavlja CELOVITOST, NE pa tajnosti.
+Varen MAC: napadalec z napadom z izbranim sporočilom ne naredi stvarnega ponaredka.
+Skupno vsem MAC: ne varujejo pred PONOVITVENIM napadom; značke primerjamo v KONSTANTNEM ČASU
+(sicer napad z merjenjem časa).
+
+CRC
+  TIP:          kontrolna vsota brez ključa (za naključne napake)
+  VARNOST:      NI MAC, ni varna
+  NI VARNA:     aktivnemu napadalcu: spremeni m v m' in sam izračuna CRC(m') -> nauk: MAC potrebuje KLJUČ
+
+MAC IZ PSEVDONAKLJUČNE FUNKCIJE: S(k,m) = F(k,m)
+  TIP:          MAC
+  VARNOST:      VAREN MAC, če je F varna PRF in je |Y| dovolj velik:
+                Adv_MAC <= Adv_PRF + 1/|Y|  (npr. |Y| = 2^80)
+  NI VARNA:     ugibanju značke, če je značka prekratka (2^-10, 2^-32 nista zanemarljiva)
+  POGOJI:       lema o krajšanju: značko smemo skrajšati na m bitov, dokler je 2^-m zanemarljivo
+
+OSNOVNI (RAW) CBC-MAC (brez zadnjega šifriranja)
+  TIP:          MAC iz bločne šifre
+  VARNOST:      NI varen MAC (za sporočila različnih dolžin)
+  NI VARNA:     NAPAD S PODALJŠANJEM: iz (m, t) dobimo ponaredek ([m, t xor m], t) z 1 poizvedbo
+
+ECBC-MAC (šifrirani CBC-MAC: zadnji rezultat še enkrat šifriran z drugim ključem k1)
+  TIP:          MAC / PRF za dolga sporočila iz bločne šifre
+  VARNOST:      VARNA PRF => VAREN MAC, če je E varna PRP
+                Adv_PRF <= Adv_PRP + 2*q^2/|X|  -> varen, dokler q << |X|^(1/2)
+  VARNA PROTI:  napadu z izbranim sporočilom, napadu s podaljšanjem
+  POGOJI:       pri AES zamenjaj ključ po 2^48 sporočilih; podlaganje mora biti INJEKTIVNO
+                (ISO: 100...0, pri polnem bloku nov blok 100...0; samo ničle NISO dovolj)
+
+CMAC (RFC 4493)
+  TIP:          MAC iz bločne šifre (različica CBC-MAC s tremi ključi k, k1, k2)
+  VARNOST:      VAREN MAC
+  VARNA PROTI:  napadu z izbranim sporočilom, napadu s podaljšanjem (pred zadnjim E se doda k1
+                - s podlogo - ali k2 - brez podloge); dodatni blok ni potreben
+  NI VARNA:     ne zagotavlja tajnosti; ponovitveni napad
+
+H(k || m)  (naiven MAC iz zgoščevalne funkcije Merkle-Damgård)
+  TIP:          MAC iz zgoščevanja
+  VARNOST:      NI varen MAC
+  NI VARNA:     NAPAD S PODALJŠANJEM: iz H(k||m) izračunamo H(k||m||podloga||p) brez ključa
+
+HMAC (npr. HMAC-SHA256; RFC 2104):  HMAC(k,m) = H((k xor opad) || H((k xor ipad) || m))
+  TIP:          MAC iz zgoščevalne funkcije
+  VARNOST:      (domnevno) VARNA PRF => VAREN MAC
+  VARNA PROTI:  napadu z izbranim sporočilom, napadu s podaljšanjem
+  NI VARNA:     ne zagotavlja tajnosti; ponovitveni napad; napad z merjenjem časa pri slabi
+                implementaciji preverjanja
+  POGOJI:       varnost NE zahteva odpornosti H na trke (HMAC-SHA1-96 v IPsec je še varen)
+
+S(k, H(m))  (MAC za dolga sporočila z zgoščevanjem), npr. SHACAL-2(k, SHA-256(m))
+  TIP:          MAC
+  VARNOST:      VAREN, če je I varen MAC za kratka sporočila IN je H odporna na trke
+  NI VARNA:     če najdemo trk H(m1) = H(m2): iz značke za m1 dobimo ponaredek (m2, t)
+
+ENKRATNI MAC (polinomski): S((a,b), m) = P_m(a) + b  mod q (q praštevilo)
+  TIP:          enkratni MAC
+  VARNOST:      1x VAREN - zoper VSE napadalce (tudi neomejene); hitrejši od PRF-MAC
+  NI VARNA:     večkratni uporabi ključa (2 podpisa z istim ključem razkrijeta (a, b))
+
+CARTER-WEGMAN MAC: S_CW(k1,k2,m) = (r, F(k1,r) xor S(k2,m)), r naključen
+  TIP:          MAC (iz enkratnega MAC + PRF)
+  VARNOST:      VEČKRATNO VAREN MAC (značka dolžine 2n), če je S 1x varen in F varna PRF
+  POGOJI:       uporablja ga GCM
+
+POLY1305
+  TIP:          (enkratni) MAC
+  VARNOST:      v kombinaciji ChaCha20-Poly1305 zagotavlja celovitost (overjeno šifriranje)
+
+
+==========================================================================================
+ 6. ZGOŠČEVALNE FUNKCIJE  [P5]
+==========================================================================================
+H: M -> T, |T| << |M|. Trki vedno obstajajo; ODPORNA NA TRKE = noben učinkovit algoritem
+trka ne najde. Splošen napad (paradoks rojstnega dne): O(2^(n/2)) časa in prostora.
+Zgoščevalna funkcija NIMA ključa -> sama ne zagotavlja celovitosti pred aktivnim napadalcem
+(ta izračuna novo zgostitev), razen če je zgostitev v javnem, le bralnem pomnilniku.
+
+MD2, MD4, MD5
+  TIP:          zgoščevalne funkcije (MD5: Merkle-Damgård, izvleček 128 b)
+  VARNOST:      NISO odporne na trke (znani trki)
+  NI VARNA:     iskanje trkov (splošen napad za MD5 že O(2^64)); napad s podaljšanjem pri H(k||m)
+
+SHA-1
+  TIP:          zgoščevalna funkcija (Merkle-Damgård, izvleček 160 b)
+  VARNOST:      NI odporna na trke (SHAttered); splošen napad O(2^80)
+  NI VARNA:     iskanje trkov; napad s podaljšanjem pri H(k||m)
+  POGOJI:       v HMAC (HMAC-SHA1-96) je še varna, ker HMAC ne potrebuje odpornosti na trke
+
+SHA-2 (SHA-224, SHA-256, SHA-384, SHA-512, SHA-512/224, SHA-512/256)
+  TIP:          zgoščevalne funkcije (Merkle-Damgård + Davies-Meyer; SHA-256: bločna šifra SHACAL-2)
+  VARNOST:      ODPORNE NA TRKE; SHA-256: 256 b, splošen napad O(2^128); SHA-512: O(2^256)
+  VARNA PROTI:  iskanju trkov
+  NI VARNA:     napad s podaljšanjem, če jo napačno uporabimo kot MAC H(k||m) -> uporabi HMAC
+
+SHA-3
+  TIP:          zgoščevalna funkcija
+  VARNOST:      ODPORNA NA TRKE
+
+BLAKE2, BLAKE3
+  TIP:          zgoščevalni funkciji
+  VARNOST:      ODPORNI NA TRKE; BLAKE3: 256 b, splošen napad O(2^128)
+
+WHIRLPOOL
+  TIP:          zgoščevalna funkcija (512 b)
+  VARNOST:      ODPORNA NA TRKE; splošen napad O(2^256)
+
+MERKLE-DAMGÅRD
+  TIP:          konstrukcija zgoščevalne funkcije za dolga sporočila iz kompresijske funkcije h
+                (podloga 100...0 || bitna dolžina m; T0 = IV)
+  VARNOST:      če je h odporna na trke, je odporna tudi H (osnova MD5, SHA-1, SHA-2)
+  NI VARNA:     omogoča napad s podaljšanjem pri H(k||m)
+
+DAVIES-MEYER: h(H, m) = E(m, H) xor H
+  TIP:          konstrukcija kompresijske funkcije iz bločne šifre (blok sporočila = ključ)
+
+
+==========================================================================================
+ 7. OVERJENO ŠIFRIRANJE (AE / AEAD)  [P6]
+==========================================================================================
+AE = semantična varnost zoper CPA + CELOVITOST TAJNOPISA (D vrne ⊥ pri spremenjenem CT).
+Zagotavlja: tajnost tudi zoper AKTIVNEGA napadalca (varnost CCA) in overjenost sporočil.
+Skupno vsem AE: NE varujejo pred PONOVITVENIM napadom in napadi po STRANSKIH KANALIH.
+AES-CBC in AES-CTR z naključnim IV NISTA AE (dešifriranje nikoli ne vrne napake).
+
+ŠIFRIRAJ NATO OVERI (encrypt-then-MAC; IPsec)
+  TIP:          kombinacija šifre in MAC (ločena ključa kE, kI); značka nad TAJNOPISOM
+  VARNOST:      VEDNO zagotavlja AE, ne glede na izbrano (varno) šifro in MAC -> PRIPOROČENO
+  VARNA PROTI:  CPA, CCA, podložnemu oraklju (značka se preveri pred dešifriranjem)
+
+OVERI NATO ŠIFRIRAJ (MAC-then-encrypt; SSL)
+  TIP:          kombinacija šifre in MAC; značka nad čistopisom, šifrira se m || t
+  VARNOST:      načeloma varno, a ni idealno; presojati je treba vsak primer posebej
+  NI VARNA:     lahko dovzetno za CCA (npr. podložni orakelj v SSL 3.0)
+
+ŠIFRIRAJ IN OVERI (encrypt-and-MAC; SSH)
+  TIP:          kombinacija šifre in MAC; značka nad čistopisom, pošlje se poleg tajnopisa
+  VARNOST:      PROBLEMATIČNO, ne uporabljamo
+  NI VARNA:     značka (deterministična) lahko razkrije informacije o čistopisu
+
+GCM (Galois/Counter Mode), npr. AES-GCM
+  TIP:          overjena šifra z pridruženimi podatki (AEAD); CTR + Carter-Wegman MAC nad tajnopisom
+  VARNOST:      OVERJENO ŠIFRIRANJE -> varna zoper CPA in CCA
+  VARNA PROTI:  pasivnemu in aktivnemu napadalcu (spreminjanje CT -> napaka/InvalidTag)
+  NI VARNA:     ponovitvenemu napadu, stranskim kanalom, PONOVITVI NONCE z istim ključem
+  POGOJI:       nonce se z istim ključem ne sme ponoviti; strojna podpora CLMUL
+
+CCM (Counter with CBC-MAC)
+  TIP:          AEAD; CBC-MAC nad čistopisom, nato šifriranje (m || t) v števčnem načinu
+  VARNOST:      OVERJENO ŠIFRIRANJE (standardizirano); WPA2 in WPA3 (802.11i)
+  NI VARNA:     ponovitvenemu napadu, stranskim kanalom
+
+EAX (encrypt then authenticate then translate)
+  TIP:          AEAD; CTR + CMAC nad tajnopisom
+  VARNOST:      OVERJENO ŠIFRIRANJE
+  NI VARNA:     ponovitvenemu napadu, stranskim kanalom
+
+CHACHA20-POLY1305 (RFC 8439)
+  TIP:          AEAD; tokovna šifra ChaCha20 + MAC Poly1305
+  VARNOST:      OVERJENO ŠIFRIRANJE; najbolj učinkovita brez strojne podpore za AES (AES-NI)
+  NI VARNA:     ponovitvenemu napadu, stranskim kanalom, ponovitvi nonce
+
+FERNET (vaje; AES-128-CBC + HMAC-SHA256)
+  TIP:          overjena šifra, ŠIFRIRAJ NATO OVERI
+  VARNOST:      OVERJENO ŠIFRIRANJE
+  VARNA PROTI:  CPA, CCA, podložnemu oraklju (najprej preveri HMAC)
+  POGOJI:       žeton: 0x80 || čas || IV || CT || HMAC (vse base64url)
+
+
+==========================================================================================
+ 8. PROTOKOLI (primeri pravilne in napačne uporabe)  [P3, P6]
+==========================================================================================
+
+SSL 3.0 (AES-CBC + HMAC, overi nato šifriraj)
+  NI VARNO:     NAPAD S PODLOŽNIM ORAKLJEM: značka ne ščiti podloge, strežnik ločuje napako
+                podloge in napako značke -> napadalec dešifrira zapis (CCA);
+                popravek "vedno vrni napako značke" je ranljiv na MERJENJE ČASA
+  POPRAVEK:     vedno preveri značko in vrni le eno napako; oz. šifriraj nato overi
+
+TLS 1.3 (protokol zapisov)
+  VARNOST:      dovoljuje SAMO overjeno šifriranje (GCM, CCM, ChaCha20-Poly1305); glava zapisa
+                je pridruženi podatek (overjen, ne šifriran)
+  VARNA PROTI:  ponovitvenemu napadu (implicitno: nonce = zaporedna številka xor write_iv)
+  POGOJI:       transportni protokol mora ohranjati vrstni red (TCP); za UDP -> DTLS
+
+WEP (802.11b, RC4)
+  NI VARNO:     24-bitni IV se ponovi po 2^24 okvirjih -> DVOJNA PODLOGA; sorodni ključi (IV || k)
+                -> razkritje ključa po ~40.000 okvirjih
+
+MS-PPTP (zgodnja implementacija, RC4)
+  NI VARNO:     isti ključ za obe smeri komunikacije -> DVOJNA PODLOGA
+                (nauk: ločena ključa k_odjemalec->strežnik in k_strežnik->odjemalec)
+
+
+==========================================================================================
+ 9. IZPELJAVA KLJUČA (KDF)  [P6]
+==========================================================================================
+
+KDF IZ PRF: KDF(k, ctx, L) = F(k, ctx||0) || ... || F(k, ctx||L-1)
+  TIP:          funkcija izpeljave ključa
+  VARNOST:      varna, če je izvorni ključ ENAKOMERNO porazdeljen nad celim K
+  NI VARNA:     pri neenakomerno porazdeljenem izvornem ključu (rezultat ni nujno naključen)
+
+HKDF (RFC 5869; izvleči nato razširi): k_PR = HMAC(sol, k); T1 = HMAC(k_PR, ctx||0x01) ...
+  TIP:          funkcija izpeljave ključa
+  VARNOST:      varna tudi za NEENAKOMERNO porazdeljen izvorni ključ (dogovor o ključu,
+                pristranski generator)
+  NI VARNA:     za GESLA neprimerna -> napad s SLOVARJEM (gesla imajo ~20 bitov entropije)
+
+PBKDF1 (PKCS#5): H(geslo || sol), c iteracij zgoščevalne funkcije
+PBKDF2 (PKCS#5, RFC 2898): kot PBKDF1, a s psevdonaključno funkcijo (HMAC)
+  TIP:          izpeljava ključa iz GESLA
+  VARNOST:      primerna za gesla
+  VARNA PROTI:  predračunavanju / mavričnim tabelam (naključna javna SOL), upočasni napad s
+                slovarjem (veliko ITERACIJ, npr. 1.000.000)
+  NI VARNA:     šibkemu geslu ni mogoče povsem pomagati - napad s slovarjem je le dražji
+
+ARGON2 (RFC 9106), SCRYPT (RFC 7914)
+  TIP:          izpeljava ključa iz gesla (alternativi PBKDF2)
+  VARNOST:      primerni za gesla (sol + upočasnitev)
